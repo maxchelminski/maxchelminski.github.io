@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Max Chelminski — Projects Plain</title>
+    <meta
+      name="description"
+      content="Interactive Three.js portfolio landscape linking research projects, visualizations, and experiments."
+    />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&family=IBM+Plex+Mono:wght@400;500&family=Space+Grotesk:wght@400;500;600&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      html, body { margin: 0; background: #13181b; color: #e8ebe4; }
+      button { background: transparent; color: inherit; border: none; }
+    </style>
+  </head>
+  <body>
+    <canvas id="scene-canvas" aria-label="Interactive 3D project landscape"></canvas>
+
+    <!-- Atmospheric vignette & subtle grain overlays (zero GPU cost) -->
+    <div class="vignette-overlay" aria-hidden="true"></div>
+    <div class="grain-overlay" aria-hidden="true"></div>
+
+    <!-- Projected 3D landmark beacons & axis tags live here -->
+    <div id="markers-layer" class="markers-layer"></div>
+
+    <!-- Top navigation bar -->
+    <header class="hud-top">
+      <div class="brand-block">
+        <button
+          id="btn-profile"
+          class="brand-title"
+          type="button"
+          aria-expanded="false"
+          aria-controls="profile-popover"
+          title="About Maximilian Chelminski &amp; GitHub"
+        >
+          <span class="brand-glyph" aria-hidden="true">◈</span>
+          <span>MAX CHELMINSKI</span>
+          <span class="brand-chevron" aria-hidden="true">▾</span>
+        </button>
+        <div class="brand-subtitle">Interactive Project Directory</div>
+
+        <!-- Bio & GitHub Redirect Popover -->
+        <div id="profile-popover" class="profile-popover" aria-hidden="true" role="dialog" aria-label="About Maximilian Chelminski">
+          <div class="profile-header">
+            <div>
+              <h2 class="profile-name">Maximilian Chelminski</h2>
+              <div class="profile-role">Applied Math · ML &amp; Mechanistic Interpretability</div>
+            </div>
+            <button id="btn-close-profile" class="drawer-close" type="button" aria-label="Close bio">×</button>
+          </div>
+
+          <p class="profile-bio">
+            M.A. in Quantitative Methods in the Social Sciences (Data Science) from
+            <strong>Columbia University</strong> and B.A. in Economics from
+            <strong>Nagoya University</strong>.
+          </p>
+          <p class="profile-bio">
+            My work spans full-stack software engineering, AI/LLM pipelines, and the spectral
+            geometry of complex networks and language models — curious about both how these systems
+            work under the hood and building practical tools that save people time.
+          </p>
+
+          <div class="profile-meta">
+            <div class="profile-meta-row">
+              <span class="profile-meta-label">RECENT</span>
+              <span>Software Consultant (Bennico) · Data Science (FTV Capital) · AI Research (Warren Equity)</span>
+            </div>
+            <div class="profile-meta-row">
+              <span class="profile-meta-label">FOCUS</span>
+              <span>Spectral Graph Theory · Mechanistic Interp · Geometric ML · Python / PyTorch</span>
+            </div>
+          </div>
+
+          <div class="profile-actions">
+            <a
+              class="btn-primary profile-github-btn"
+              href="https://github.com/maxchelminski"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              <span>GITHUB — @MAXCHELMINSKI</span>
+              <span aria-hidden="true">↗</span>
+            </a>
+            <div class="profile-links-row">
+              <a
+                class="btn-secondary profile-link-btn"
+                href="https://www.linkedin.com/in/maximilian-chelminski-16b356383/"
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                LINKEDIN ↗
+              </a>
+              <a
+                class="btn-secondary profile-link-btn"
+                href="mailto:maximilian.chel@gmail.com"
+              >
+                EMAIL ↗
+              </a>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="hud-controls">
+        <button id="btn-sound" class="hud-pill" type="button" aria-pressed="false" title="Toggle ambient audio">
+          <span class="dot"></span>
+          <span class="label">AUDIO</span>
+        </button>
+        <button id="btn-quality" class="hud-pill" type="button" title="Toggle visual quality">
+          <span class="label">HIGH</span>
+        </button>
+        <button id="btn-index" class="hud-pill hud-pill-accent" type="button" title="Open full project directory">
+          <span class="label">ALL PROJECTS</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Minimal bottom hint -->
+    <footer id="hud-bottom" class="hud-bottom">
+      <div class="overview-hint">Click a structure to explore · Drag to look around</div>
+    </footer>
+
+    <!-- Focused landmark drawer -->
+    <aside id="project-drawer" class="project-drawer" aria-hidden="true">
+      <div class="drawer-header">
+        <div class="drawer-meta-row">
+          <span id="drawer-status" class="drawer-status">LIVE</span>
+        </div>
+        <button id="btn-close-drawer" class="drawer-close" type="button" title="Return to overview (ESC)">
+          ESC ×
+        </button>
+      </div>
+
+      <h1 id="drawer-title" class="drawer-title">Eigenpolitics</h1>
+      <p id="drawer-subtitle" class="drawer-subtitle"></p>
+
+      <div class="drawer-divider"></div>
+
+      <p id="drawer-description" class="drawer-description"></p>
+
+      <div id="drawer-tags" class="drawer-tags"></div>
+
+      <!-- Interactive landmark preview controls (hidden when unused) -->
+      <div id="drawer-sim-block" class="drawer-sim-block">
+        <div id="drawer-sim-controls" class="sim-buttons"></div>
+      </div>
+
+      <!-- Archived sub-projects list (shown for Sunken Conduit) -->
+      <div id="drawer-archive-block" class="drawer-archive-block">
+        <div class="archive-label">FEATURED ARCHIVE</div>
+        <div id="drawer-archive-list" class="archive-list"></div>
+      </div>
+
+      <div class="drawer-actions">
+        <a id="drawer-launch" class="btn-primary" href="#" target="_blank" rel="noopener noreferrer">
+          <span>OPEN PROJECT</span>
+          <span aria-hidden="true">↗</span>
+        </a>
+        <div class="drawer-nav-row">
+          <button id="btn-prev" class="btn-secondary" type="button">← PREV</button>
+          <button id="btn-overview" class="btn-secondary" type="button">PLAIN</button>
+          <button id="btn-next" class="btn-secondary" type="button">NEXT →</button>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Accessible 2D Index Modal -->
+    <div id="index-modal" class="index-modal" aria-hidden="true" role="dialog" aria-label="Projects">
+      <div class="index-card">
+        <div class="index-header">
+          <h2>Projects</h2>
+          <button id="btn-close-index" class="drawer-close" type="button">CLOSE ×</button>
+        </div>
+        <div id="index-list" class="index-list"></div>
+        <div class="index-footer">
+          <span class="index-footer-text">More repositories, experiments &amp; coursework on GitHub</span>
+          <a
+            class="index-all-repos"
+            href="https://github.com/maxchelminski?tab=repositories"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            ALL GITHUB REPOS ↗
+          </a>
+        </div>
+      </div>
+    </div>
+
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>
