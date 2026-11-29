@@ -15,7 +15,7 @@ export const PROJECTS = [
     landmark: 'capitol',
     position: [-1.5, 0, -19.5],
     labelOffset: [0, 15.6, -0.8],
-    cameraOffset: [13.2, 7.6, 17.8],
+    cameraOffset: [4.8, 7.4, 19.2],
     lookAtOffset: [0, 6.2, -0.2],
     accent: '#f5b864',
     tags: ['Spectral Graph Theory', 'Graph Laplacian', 'US Senate'],

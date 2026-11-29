@@ -97,9 +97,31 @@ scene.add(megastructures.group);
 const atmosphere = createAtmosphere(assets.glowTexture);
 scene.add(atmosphere.group);
 
-// --- 4. Instantiate Modular Project Landmarks ---
+// --- 4. Instantiate Modular Project Landmarks (with fade-out & de-render support during focus) ---
 const entries = [];
 const hitMeshes = [];
+
+function collectFadeables(root) {
+  const materials = new Map();
+  const lights = [];
+  root.traverse((obj) => {
+    if (obj.isLight) {
+      lights.push({ light: obj, baseIntensity: obj.intensity });
+    }
+    if (!obj.material) return;
+    const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
+    for (const m of mats) {
+      if (m.visible === false || m.isShaderMaterial || materials.has(m)) continue;
+      materials.set(m, {
+        mat: m,
+        origOpacity: m.opacity,
+        origTransparent: m.transparent,
+        origDepthWrite: m.depthWrite,
+      });
+    }
+  });
+  return { materials: Array.from(materials.values()), lights };
+}
 
 for (const project of PROJECTS) {
   const groundY = getTerrainHeight(project.position[0], project.position[2]);
@@ -107,7 +129,13 @@ for (const project of PROJECTS) {
   instance.root.position.set(project.position[0], groundY, project.position[2]);
   scene.add(instance.root);
 
-  const entry = { project, instance, groundY };
+  const entry = {
+    project,
+    instance,
+    groundY,
+    fade: 1.0,
+    fadeables: collectFadeables(instance.root),
+  };
   instance.hitMesh.userData.entry = entry;
   hitMeshes.push(instance.hitMesh);
   entries.push(entry);
@@ -189,7 +217,10 @@ window.addEventListener('pointermove', (e) => {
 canvas.addEventListener('click', () => {
   if (cameraRig.dragMoved) return;
   raycaster.setFromCamera(pointerNDC, camera);
-  const hits = raycaster.intersectObjects(hitMeshes, false);
+  const hits = raycaster.intersectObjects(
+    focusedEntry ? [focusedEntry.instance.hitMesh] : hitMeshes,
+    false
+  );
   if (hits.length > 0) {
     const entry = hits[0].object.userData.entry;
     if (entry && entry !== focusedEntry) {
@@ -260,7 +291,10 @@ function animate() {
   }
 
   raycaster.setFromCamera(pointerNDC, camera);
-  const hits = raycaster.intersectObjects(hitMeshes, false);
+  const hits = raycaster.intersectObjects(
+    focusedEntry ? [focusedEntry.instance.hitMesh] : hitMeshes,
+    false
+  );
   hoveredEntry = hits.length > 0 ? hits[0].object.userData.entry : null;
   canvas.classList.toggle('is-hovering', Boolean(hoveredEntry));
 
@@ -278,10 +312,44 @@ function animate() {
   audio.update(elapsed);
 
   for (const entry of entries) {
+    const isFocused = focusedEntry === entry;
+    const shouldShow = !focusedEntry || isFocused;
+    const targetFade = shouldShow ? 1.0 : 0.0;
+    const fadeSpeed = shouldShow ? 6.5 : 8.5;
+    entry.fade = THREE.MathUtils.lerp(entry.fade, targetFade, 1 - Math.exp(-dt * fadeSpeed));
+
+    if (entry.fade < 0.03) {
+      entry.fade = 0.0;
+      entry.instance.root.visible = false;
+      continue;
+    }
+
+    entry.instance.root.visible = true;
     entry.instance.update(elapsed, dt, {
       hovered: hoveredEntry === entry,
-      focused: focusedEntry === entry,
+      focused: isFocused,
     });
+
+    // Apply smooth opacity fade only during transition so dynamic landmark opacities aren't overwritten at rest
+    const f = entry.fade;
+    if (f < 0.995) {
+      entry.wasFading = true;
+      for (const item of entry.fadeables.materials) {
+        item.mat.transparent = true;
+        item.mat.depthWrite = false;
+        item.mat.opacity = item.origOpacity * f;
+      }
+      for (const l of entry.fadeables.lights) {
+        l.light.intensity *= f;
+      }
+    } else if (entry.wasFading) {
+      entry.wasFading = false;
+      for (const item of entry.fadeables.materials) {
+        item.mat.opacity = item.origOpacity;
+        item.mat.transparent = item.origTransparent;
+        item.mat.depthWrite = item.origDepthWrite;
+      }
+    }
   }
 
   if (qualityMode === 'high') {

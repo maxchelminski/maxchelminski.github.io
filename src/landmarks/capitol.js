@@ -84,11 +84,8 @@ export function createCapitolLandmark({ concreteMaps, limestoneTexture, metalTex
   plazaSlab.receiveShadow = true;
   root.add(plazaSlab);
 
-  [-3.4, 0, 3.4].forEach((px, idx) => {
-    const inlay = new THREE.Mesh(
-      new THREE.RingGeometry(0.85, 1.02, 24),
-      idx === 1 ? marbleMat : slateTrimMat
-    );
+  [-2.9, 2.9].forEach((px) => {
+    const inlay = new THREE.Mesh(new THREE.RingGeometry(1.05, 1.24, 28), marbleMat);
     inlay.rotation.x = -Math.PI * 0.5;
     inlay.position.set(px, 1.03, 3.35);
     root.add(inlay);
@@ -329,29 +326,41 @@ export function createCapitolLandmark({ concreteMaps, limestoneTexture, metalTex
   root.add(senHeads);
 
   const cLeft = new THREE.Color('#4fa8db');
-  const cCenter = new THREE.Color('#f5b864');
+  const cLeftMod = new THREE.Color('#80c7e8');
+  const cRightMod = new THREE.Color('#ec8f84');
   const cRight = new THREE.Color('#e26761');
   const cFactions = [
-    new THREE.Color('#4fa8db'),
-    new THREE.Color('#5eead4'),
-    new THREE.Color('#f5b864'),
-    new THREE.Color('#e26761'),
+    new THREE.Color('#3589c9'), // Left wing
+    new THREE.Color('#7ec5e8'), // Center-left moderates
+    new THREE.Color('#f09585'), // Center-right moderates
+    new THREE.Color('#d94e4a'), // Right wing
   ];
 
   const senators = [];
   for (let i = 0; i < SENATOR_COUNT; i++) {
-    const party = i < 11 ? 0 : i < 19 ? 1 : 2;
-    const faction4 = i % 4;
+    const party = i < SENATOR_COUNT / 2 ? 0 : 1; // 2-party Senate: 15 blue (left), 15 red (right)
+    const faction4 =
+      i < 8 ? 0 : i < 15 ? 1 : i < 22 ? 2 : 3; // 4 ideological sub-caucuses within the 2 parties
     const angle = (i / SENATOR_COUNT) * Math.PI * 2 * 3.1;
+    const isModerate = i === 13 || i === 14 || i === 15 || i === 16;
+    const baseCol =
+      party === 0
+        ? isModerate
+          ? cLeftMod
+          : cLeft
+        : isModerate
+          ? cRightMod
+          : cRight;
     senators.push({
       id: i,
       party,
       faction4,
+      isModerate,
       pos: new THREE.Vector3(0, 1.28, 3.4),
       target: new THREE.Vector3(0, 1.28, 3.4),
       angle,
       phase: i * 1.37,
-      color: (party === 0 ? cLeft : party === 1 ? cCenter : cRight).clone(),
+      color: baseCol.clone(),
     });
     senBodies.setColorAt(i, senators[i].color);
   }
@@ -472,15 +481,13 @@ export function createCapitolLandmark({ concreteMaps, limestoneTexture, metalTex
     const huddles =
       activeMode === 'polarized'
         ? [
-            new THREE.Vector3(-3.4, 1.26, 3.35),
-            new THREE.Vector3(0.0, 1.26, 3.45),
-            new THREE.Vector3(3.4, 1.26, 3.35),
+            new THREE.Vector3(-2.9, 1.26, 3.35),
+            new THREE.Vector3(2.9, 1.26, 3.35),
           ]
         : activeMode === 'bipartisan'
           ? [
-              new THREE.Vector3(-1.15, 1.26, 3.3),
-              new THREE.Vector3(0.0, 1.26, 3.55),
-              new THREE.Vector3(1.15, 1.26, 3.3),
+              new THREE.Vector3(-0.75, 1.26, 3.38),
+              new THREE.Vector3(0.75, 1.26, 3.38),
             ]
           : [
               new THREE.Vector3(-4.2, 1.26, 3.25),
@@ -493,7 +500,12 @@ export function createCapitolLandmark({ concreteMaps, limestoneTexture, metalTex
       const s = senators[i];
       const cIdx = activeMode === 'factions' ? s.faction4 : s.party;
       const center = huddles[cIdx];
-      const ringR = activeMode === 'bipartisan' ? 0.65 + (i % 4) * 0.34 : 0.65 + (i % 3) * 0.26;
+      const ringR =
+        activeMode === 'bipartisan'
+          ? 0.55 + (i % 5) * 0.3
+          : activeMode === 'polarized'
+            ? 0.52 + (i % 4) * 0.25
+            : 0.52 + (i % 3) * 0.22;
       const a = s.angle + Math.sin(time * 0.4 + s.phase) * 0.22;
       s.target.set(
         center.x + Math.cos(a) * ringR,
@@ -504,7 +516,14 @@ export function createCapitolLandmark({ concreteMaps, limestoneTexture, metalTex
       if (activeMode === 'factions') {
         s.color.lerp(cFactions[s.faction4], 0.08);
       } else {
-        const base = s.party === 0 ? cLeft : s.party === 1 ? cCenter : cRight;
+        const base =
+          s.party === 0
+            ? s.isModerate
+              ? cLeftMod
+              : cLeft
+            : s.isModerate
+              ? cRightMod
+              : cRight;
         s.color.lerp(base, 0.08);
       }
       senBodies.setColorAt(i, s.color);
@@ -513,44 +532,47 @@ export function createCapitolLandmark({ concreteMaps, limestoneTexture, metalTex
 
     for (let i = 0; i < NODE_COUNT; i++) {
       const n = graphNodes[i];
-      const wobbleX = Math.sin(time * 0.9 + n.seedA) * 0.22;
-      const wobbleY = Math.cos(time * 1.15 + n.seedA * 1.3) * 0.24;
-      const wobbleZ = Math.sin(time * 0.75 + n.seedA * 0.7) * 0.22;
+      const wobbleX = Math.sin(time * 0.9 + n.seedA) * 0.2;
+      const wobbleY = Math.cos(time * 1.15 + n.seedA * 1.3) * 0.22;
+      const wobbleZ = Math.sin(time * 0.75 + n.seedA * 0.7) * 0.2;
+      const isLeftParty = n.score < 0;
 
       if (activeMode === 'polarized') {
-        const side = n.score < -0.16 ? -2.35 : n.score > 0.16 ? 2.35 : n.score * 4.4;
+        // Two cohesive partisan clusters with a clean spectral gap (only 2 sparse bridge nodes)
+        const isBridge = Math.abs(n.score) < 0.06;
+        const side = isBridge ? n.score * 10.0 : isLeftParty ? -2.45 : 2.45;
         n.target.set(
           side + Math.cos(n.seedA + time * 0.24) * n.seedR * 0.85 + wobbleX,
           Math.sin(n.seedA * 2.1 + time * 0.3) * 0.95 + wobbleY,
           Math.sin(n.seedA + time * 0.24) * n.seedR * 0.95 + wobbleZ
         );
-        const t = (n.score + 1) * 0.5;
-        if (t < 0.5) {
-          n.color.copy(cLeft).lerp(cCenter, t * 2);
+        if (isLeftParty) {
+          n.color.copy(cLeft).lerp(cLeftMod, Math.max(0, 1 + n.score * 2.2) * 0.65);
         } else {
-          n.color.copy(cCenter).lerp(cRight, (t - 0.5) * 2);
+          n.color.copy(cRight).lerp(cRightMod, Math.max(0, 1 - n.score * 2.2) * 0.65);
         }
       } else if (activeMode === 'bipartisan') {
-        const r = 0.75 + Math.abs(n.score) * 1.75;
+        const r = 0.7 + Math.abs(n.score) * 1.75;
         const a = n.seedA + time * 0.3;
         n.target.set(
           Math.cos(a) * r + wobbleX,
           Math.sin(n.seedA * 1.7 + time * 0.45) * 1.0 + wobbleY,
           Math.sin(a) * r * 0.9 + wobbleZ
         );
-        tmpColor.copy(cLeft).lerp(cRight, (n.score + 1) * 0.5).lerp(cCenter, 0.35);
+        tmpColor.copy(cLeft).lerp(cRight, (n.score + 1) * 0.5);
         n.color.copy(tmpColor);
       } else {
-        const cAngle = (n.faction4 / 4) * Math.PI * 2 + time * 0.18;
+        const cIdx4 = n.score < -0.5 ? 0 : n.score < 0 ? 1 : n.score < 0.5 ? 2 : 3;
+        const cAngle = (cIdx4 / 4) * Math.PI * 2 + time * 0.18;
         const cx = Math.cos(cAngle) * 2.35;
         const cz = Math.sin(cAngle) * 1.85;
-        const cy = n.faction4 % 2 === 0 ? 0.5 : -0.5;
+        const cy = cIdx4 % 2 === 0 ? 0.5 : -0.5;
         n.target.set(
           cx + Math.cos(n.seedA * 2 + time * 0.5) * 0.7 + wobbleX * 0.5,
           cy + Math.sin(n.seedA * 2.3 + time * 0.6) * 0.48,
           cz + Math.sin(n.seedA * 2 + time * 0.5) * 0.7 + wobbleZ * 0.5
         );
-        n.color.copy(cFactions[n.faction4]);
+        n.color.copy(cFactions[cIdx4]);
       }
       // Boost brightness slightly so network nodes catch subtle optical bloom
       n.color.multiplyScalar(1.35);
