@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <rect width="64" height="64" rx="14" fill="#141c21" />
+  <rect x="2" y="2" width="60" height="60" rx="12" fill="none" stroke="#2c3a42" stroke-width="2" />
+
+  <!-- Spectral network edges -->
+  <g stroke="#7fa6ad" stroke-width="2.6" stroke-linecap="round" opacity="0.78">
+    <line x1="17" y1="21" x2="33" y2="31" />
+    <line x1="47" y1="18" x2="33" y2="31" />
+    <line x1="19" y1="46" x2="33" y2="31" />
+    <line x1="48" y1="44" x2="33" y2="31" />
+    <line x1="17" y1="21" x2="47" y2="18" opacity="0.55" />
+    <line x1="17" y1="21" x2="19" y2="46" opacity="0.55" />
+    <line x1="47" y1="18" x2="48" y2="44" opacity="0.55" />
+  </g>
+
+  <!-- Network nodes in site palette -->
+  <circle cx="17" cy="21" r="5.5" fill="#4fa8db" />
+  <circle cx="47" cy="18" r="5.5" fill="#5eead4" />
+  <circle cx="19" cy="46" r="5.0" fill="#5eead4" />
+  <circle cx="48" cy="44" r="5.5" fill="#e26761" />
+  <circle cx="33" cy="31" r="7.2" fill="#f5b864" stroke="#141c21" stroke-width="2" />
+</svg>
