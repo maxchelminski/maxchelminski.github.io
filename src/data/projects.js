@@ -90,6 +90,11 @@ export const PROJECTS = [
         detail: 'Interactive React widget mapping action weight vs. purity of intent',
         url: 'https://github.com/maxchelminski/moral-vector-analyzer',
       },
+      {
+        title: 'CUDA Studio',
+        detail: 'Interactive C++ & CUDA course with hands-on labs and spaced-repetition reviews',
+        url: 'https://github.com/maxchelminski/cuda-studio',
+      },
     ],
   },
 ];
