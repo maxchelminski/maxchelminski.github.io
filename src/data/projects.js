@@ -1,5 +1,9 @@
 /**
  * Data-driven project registry.
+ * Arranged in a balanced ring around the central junction hub:
+ * - Eigenpolitics commands the northern center crest
+ * - Relay Spire (mid-left) & CUDA Studio (front-left, in front of Relay Spire) flank the west
+ * - Gemma Semantic Axes (mid-right) & Sunken Conduit (front-right) flank the east
  */
 export const PROJECTS = [
   {
@@ -9,7 +13,7 @@ export const PROJECTS = [
     status: 'LIVE',
     url: 'https://maxchelminski.github.io/eigenpolitics/',
     landmark: 'capitol',
-    position: [-13.8, 0, 4.5],
+    position: [-1.5, 0, -19.5],
     labelOffset: [0, 15.6, -0.8],
     cameraOffset: [13.2, 7.6, 17.8],
     lookAtOffset: [0, 6.2, -0.2],
@@ -30,7 +34,7 @@ export const PROJECTS = [
     status: 'LIVE',
     url: 'https://github.com/maxchelminski/gemma-sae-spectral-topology',
     landmark: 'iterator',
-    position: [13.8, 0, -6.5],
+    position: [15.2, 0, -6.5],
     labelOffset: [0, 20.5, 0],
     cameraOffset: [-14.8, 12.6, 20.4],
     lookAtOffset: [0, 11.4, 0],
@@ -45,21 +49,44 @@ export const PROJECTS = [
     ],
   },
   {
+    id: 'cuda-studio',
+    title: 'CUDA Studio',
+    subtitle: 'Fieldwork — Interactive GPU & Parallel Computing Course',
+    status: 'LIVE',
+    url: 'https://maxchelminski.github.io/cuda-studio/',
+    repoUrl: 'https://github.com/maxchelminski/cuda-studio',
+    landmark: 'cudaMonolith',
+    position: [-15.2, 0, 15.8],
+    labelOffset: [0, 11.4, 0],
+    cameraOffset: [10.4, 7.0, 15.0],
+    lookAtOffset: [0, 5.2, 0],
+    accent: '#6be885',
+    tags: ['CUDA', 'C++', 'Parallel Architecture', 'Interactive Course'],
+    description:
+      'A 49-session interactive browser course on C++ and GPU parallel computing — featuring guided prediction checks, hands-on kernel labs, browser-saved notebooks, and parametric spaced-repetition reviews.',
+    simModes: [
+      { id: 'warp-wave', label: 'SIMD Warp Wave' },
+      { id: 'tiled-gemm', label: 'Tiled Matrix GEMM' },
+      { id: 'coalesced', label: 'Memory Coalescing' },
+    ],
+  },
+  {
     id: 'relay-spire',
     title: 'Relay Spire',
     markerTag: 'WIP',
-    subtitle: 'Manifold of State — Work in progress',
+    subtitle: 'Manifold of State — Cliodynamics & LLM Geometry',
     status: 'WIP',
     url: 'https://github.com/maxchelminski/manifold-of-state',
     ctaLabel: 'VIEW WIP REPO',
     landmark: 'relaySpire',
-    position: [-5, 0, -21],
+    position: [-23.5, 0, -18.5],
     labelOffset: [0, 15.2, 0],
-    cameraOffset: [10.8, 8.4, 14.2],
+    cameraOffset: [11.2, 8.4, 14.4],
     lookAtOffset: [0, 6.8, 0],
     accent: '#ef8354',
-    tags: ['Work in Progress', 'manifold-of-state'],
-    description: 'Upcoming project currently under construction — follow progress in the repository.',
+    tags: ['Work in Progress', 'Cliodynamics', 'Mechanistic Interp', 'Dynamical Systems'],
+    description:
+      'Bridging cliodynamics and mechanistic interpretability to uncover how language models quantify abstract socio-political formations — modeling states along a high-dimensional manifold where basins of attraction host stable regimes and saddle points mark historical transitions.',
     simModes: [],
   },
   {
@@ -71,7 +98,7 @@ export const PROJECTS = [
     url: 'https://github.com/maxchelminski?tab=repositories',
     ctaLabel: 'ALL GITHUB REPOS',
     landmark: 'sunkenConduit',
-    position: [17.5, 0, 11.5],
+    position: [18.0, 0, 11.5],
     labelOffset: [0, 6.4, 0],
     cameraOffset: [-11.8, 6.6, 14.4],
     lookAtOffset: [0, 1.8, 0],
@@ -89,11 +116,6 @@ export const PROJECTS = [
         title: 'Moral Vector Analyzer',
         detail: 'Interactive React widget mapping action weight vs. purity of intent',
         url: 'https://github.com/maxchelminski/moral-vector-analyzer',
-      },
-      {
-        title: 'CUDA Studio',
-        detail: 'Interactive C++ & CUDA course with hands-on labs and spaced-repetition reviews',
-        url: 'https://github.com/maxchelminski/cuda-studio',
       },
     ],
   },

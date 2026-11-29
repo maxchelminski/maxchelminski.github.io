@@ -1,7 +1,8 @@
 import * as THREE from 'three';
 
 /**
- * Manages projected 3D labels, the focus project drawer, and the 2D index modal.
+ * Manages projected 3D labels, the focus project drawer, the profile bio popover,
+ * and the responsive 2D Directory (which also serves as the clean default landing view on mobile portrait).
  */
 export class HudController {
   constructor({
@@ -23,6 +24,7 @@ export class HudController {
     this.indexList = document.getElementById('index-list');
     this.profilePopover = document.getElementById('profile-popover');
     this.btnProfile = document.getElementById('btn-profile');
+    this.mobileStepper = document.getElementById('mobile-stepper');
 
     this.elStatus = document.getElementById('drawer-status');
     this.elTitle = document.getElementById('drawer-title');
@@ -34,6 +36,7 @@ export class HudController {
     this.elArchiveBlock = document.getElementById('drawer-archive-block');
     this.elArchiveList = document.getElementById('drawer-archive-list');
     this.elLaunch = document.getElementById('drawer-launch');
+    this.elRepo = document.getElementById('drawer-repo');
 
     this.btnSound = document.getElementById('btn-sound');
     this.btnQuality = document.getElementById('btn-quality');
@@ -45,6 +48,11 @@ export class HudController {
     this._buildMarkers();
     this._buildIndexModal();
     this._bindButtons(onToggleSound, onToggleQuality);
+
+    // Default narrow portrait mobile devices cleanly to the editorial directory
+    if (window.innerWidth < 760 && window.innerHeight > window.innerWidth) {
+      this.openIndex();
+    }
   }
 
   _buildMarkers() {
@@ -77,14 +85,27 @@ export class HudController {
 
   _buildIndexModal() {
     this.indexList.innerHTML = '';
-    for (const entry of this.entries) {
+    // Display LIVE featured projects first in the directory, followed by WIP and ARCHIVE
+    const orderRank = { LIVE: 0, WIP: 1, ARCHIVE: 2 };
+    const sortedEntries = [...this.entries].sort(
+      (a, b) => (orderRank[a.project.status] ?? 9) - (orderRank[b.project.status] ?? 9)
+    );
+
+    for (const entry of sortedEntries) {
       const { project } = entry;
       const card = document.createElement('div');
       card.className = 'index-item';
       card.style.setProperty('--item-accent', project.accent);
 
+      const linkLabel =
+        project.status === 'WIP'
+          ? 'REPO (WIP) ↗'
+          : project.status === 'ARCHIVE'
+            ? 'ALL REPOS ↗'
+            : 'OPEN ↗';
+
       const linkHtml = project.url
-        ? `<a href="${project.url}" target="_blank" rel="noopener noreferrer">${project.status === 'WIP' ? 'REPO (WIP) ↗' : project.status === 'ARCHIVE' ? 'REPOS ↗' : 'OPEN ↗'}</a>`
+        ? `<a class="index-open-link" href="${project.url}" target="_blank" rel="noopener noreferrer">${linkLabel}</a>`
         : `<span class="index-upcoming">${project.status}</span>`;
 
       const archivePreviewHtml =
@@ -100,13 +121,14 @@ export class HudController {
       card.innerHTML = `
         <div class="drawer-meta-row">
           <span class="drawer-status" data-status="${project.status}">${project.status}</span>
+          <span class="index-subtitle-inline">${project.subtitle}</span>
         </div>
         <h3>${project.title}</h3>
         <p>${project.description}</p>
         ${archivePreviewHtml}
         <div class="index-item-actions">
-          <button type="button" data-focus-id="${project.id}">VIEW</button>
           ${linkHtml}
+          <button type="button" data-focus-id="${project.id}">3D VIEW →</button>
         </div>
       `;
 
@@ -144,11 +166,15 @@ export class HudController {
     document.getElementById('btn-prev').addEventListener('click', () => this.onCycle(-1));
     document.getElementById('btn-next').addEventListener('click', () => this.onCycle(1));
 
+    document.getElementById('btn-mob-prev').addEventListener('click', () => this.onCycle(-1));
+    document.getElementById('btn-mob-next').addEventListener('click', () => this.onCycle(1));
+
     document.getElementById('btn-index').addEventListener('click', () => {
       this.closeProfile();
       this.openIndex();
     });
     document.getElementById('btn-close-index').addEventListener('click', () => this.closeIndex());
+    document.getElementById('btn-enter-3d').addEventListener('click', () => this.closeIndex());
     this.indexModal.addEventListener('click', (e) => {
       if (e.target === this.indexModal) this.closeIndex();
     });
@@ -191,8 +217,11 @@ export class HudController {
     if (!entry) {
       this.drawer.classList.remove('is-open');
       this.drawer.setAttribute('aria-hidden', 'true');
+      if (this.mobileStepper) this.mobileStepper.classList.remove('is-hidden');
       return;
     }
+
+    if (this.mobileStepper) this.mobileStepper.classList.add('is-hidden');
 
     const { project, instance } = entry;
     this.drawer.style.setProperty('--drawer-accent', project.accent);
@@ -206,7 +235,6 @@ export class HudController {
       .map((t) => `<span class="tag-chip">${t}</span>`)
       .join('');
 
-    // Show interactive mode controls only for projects that have them
     this.elSimControls.innerHTML = '';
     const modes = project.simModes || [];
     if (modes.length > 0) {
@@ -228,7 +256,6 @@ export class HudController {
       this.elSimBlock.style.display = 'none';
     }
 
-    // Show archive sub-project list when present (e.g. Sunken Conduit)
     const archiveLinks = project.archiveLinks || [];
     if (archiveLinks.length > 0) {
       this.elArchiveBlock.style.display = 'flex';
@@ -257,8 +284,14 @@ export class HudController {
     } else {
       this.elLaunch.href = '#';
       this.elLaunch.classList.add('is-disabled');
-      this.elLaunch.querySelector('span').textContent =
-        project.status === 'ARCHIVE' ? 'ARCHIVE EMPTY' : 'WORK IN PROGRESS';
+      this.elLaunch.querySelector('span').textContent = 'WORK IN PROGRESS';
+    }
+
+    if (project.repoUrl) {
+      this.elRepo.href = project.repoUrl;
+      this.elRepo.style.display = 'block';
+    } else {
+      this.elRepo.style.display = 'none';
     }
 
     this.drawer.classList.add('is-open');
@@ -268,6 +301,7 @@ export class HudController {
   updateProjections(camera, hoveredEntry, focusedEntry) {
     const w = window.innerWidth;
     const h = window.innerHeight;
+    const isNarrow = w < 640;
 
     for (const entry of this.entries) {
       const el = this.markerMap.get(entry.project.id);
@@ -284,7 +318,9 @@ export class HudController {
       const sx = (this.tmpProj.x * 0.5 + 0.5) * w;
       const sy = (-this.tmpProj.y * 0.5 + 0.5) * h;
 
-      if (!inFront || sx < -60 || sx > w + 60 || sy < -60 || sy > h + 60) {
+      // On narrow screens, fade markers gently near left/right screen edges so labels don't pile up clipped
+      const margin = isNarrow ? 24 : -50;
+      if (!inFront || sx < margin || sx > w - margin || sy < 56 || sy > h - 40) {
         el.style.display = 'none';
       } else {
         el.style.display = 'flex';

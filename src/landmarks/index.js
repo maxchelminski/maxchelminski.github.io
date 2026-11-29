@@ -1,11 +1,13 @@
 import { createCapitolLandmark } from './capitol.js';
 import { createIteratorLandmark } from './iterator.js';
+import { createCudaMonolithLandmark } from './cudaMonolith.js';
 import { createRelaySpireLandmark } from './relaySpire.js';
 import { createSunkenConduitLandmark } from './sunkenConduit.js';
 
 const BUILDERS = {
   capitol: createCapitolLandmark,
   iterator: createIteratorLandmark,
+  cudaMonolith: createCudaMonolithLandmark,
   relaySpire: createRelaySpireLandmark,
   sunkenConduit: createSunkenConduitLandmark,
 };

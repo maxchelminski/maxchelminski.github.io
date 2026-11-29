@@ -201,16 +201,50 @@ export function createRelaySpireLandmark({ concreteMaps, metalTexture }) {
   );
   dish.add(sweepCone);
 
-  // Architectural WIP wireframe hologram
+  // --- 4. Holographic Dynamical State Manifold (Saddle Point & Basins of Attraction) ---
+  const manifoldGroup = new THREE.Group();
+  manifoldGroup.position.set(0, 6.4, 0);
+  root.add(manifoldGroup);
+
+  const surfSegs = 20;
+  const surfGeo = new THREE.PlaneGeometry(4.4, 4.4, surfSegs, surfSegs);
+  surfGeo.rotateX(-Math.PI * 0.5);
+  const sPos = surfGeo.attributes.position;
+  for (let i = 0; i < sPos.count; i++) {
+    const sx = sPos.getX(i) / 2.2;
+    const sz = sPos.getZ(i) / 2.2;
+    // Double-well basin + central historical transition saddle surface
+    const sy = 0.55 * (sx * sx * sx * sx - 1.65 * sx * sx + 0.65 * sz * sz);
+    sPos.setY(i, sy);
+  }
+  surfGeo.computeVertexNormals();
+
   const blueprintMat = new THREE.MeshBasicMaterial({
     color: '#ff905c',
     wireframe: true,
     transparent: true,
-    opacity: 0.18,
+    opacity: 0.24,
   });
-  const blueprint = new THREE.Mesh(new THREE.IcosahedronGeometry(2.15, 1), blueprintMat);
-  blueprint.position.set(0, 6.8, 0);
-  root.add(blueprint);
+  const blueprint = new THREE.Mesh(surfGeo, blueprintMat);
+  manifoldGroup.add(blueprint);
+
+  // Glowing state-trajectory particles orbiting the two attractor basins & crossing the saddle
+  const STATE_COUNT = 18;
+  const statePos = new Float32Array(STATE_COUNT * 3);
+  const stateGeo = new THREE.BufferGeometry();
+  stateGeo.setAttribute('position', new THREE.BufferAttribute(statePos, 3));
+  const statePoints = new THREE.Points(
+    stateGeo,
+    new THREE.PointsMaterial({
+      color: '#ffd29d',
+      size: 0.18,
+      transparent: true,
+      opacity: 0.85,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+    })
+  );
+  manifoldGroup.add(statePoints);
 
   const hitMesh = new THREE.Mesh(
     new THREE.BoxGeometry(6.8, 14.2, 6.8),
@@ -225,7 +259,7 @@ export function createRelaySpireLandmark({ concreteMaps, metalTexture }) {
     setMode() {},
     update(time, dt, { hovered, focused }) {
       const clampedDt = Math.min(dt, 0.05);
-      const emphasis = focused ? 1.0 : hovered ? 0.6 : 0.22;
+      const emphasis = focused ? 1.0 : hovered ? 0.6 : 0.26;
 
       dishPivot.rotation.y += clampedDt * 0.48;
 
@@ -234,11 +268,26 @@ export function createRelaySpireLandmark({ concreteMaps, metalTexture }) {
 
       blueprintMat.opacity = THREE.MathUtils.lerp(
         blueprintMat.opacity,
-        0.1 + emphasis * 0.32,
+        0.16 + emphasis * 0.38,
         clampedDt * 5
       );
-      blueprint.rotation.y = time * 0.32;
-      blueprint.rotation.x = Math.sin(time * 0.5) * 0.22;
+      manifoldGroup.rotation.y = time * 0.22;
+      manifoldGroup.rotation.z = Math.sin(time * 0.4) * 0.12;
+
+      // Animate state trajectories cycling between stable attractor wells & across the central saddle
+      for (let i = 0; i < STATE_COUNT; i++) {
+        const phase = time * (0.65 + (i % 4) * 0.12) + i * 1.1;
+        // Figure-eight lemniscate path passing through the (0,0) saddle between the +/-0.91 wells
+        const denom = 1 + Math.sin(phase) * Math.sin(phase);
+        const sx = (1.28 * Math.cos(phase)) / denom;
+        const sz = (1.15 * Math.sin(phase) * Math.cos(phase)) / denom;
+        const sy = 0.55 * (sx * sx * sx * sx - 1.65 * sx * sx + 0.65 * sz * sz) + 0.08;
+        statePos[i * 3] = sx * 2.2;
+        statePos[i * 3 + 1] = sy;
+        statePos[i * 3 + 2] = sz * 2.2;
+      }
+      stateGeo.attributes.position.needsUpdate = true;
+
       sweepUniforms.uOpacity.value = 0.045 + emphasis * 0.08;
     },
   };

@@ -48,7 +48,7 @@ function distToSegment(px, pz, ax, az, bx, bz) {
   return Math.hypot(px - (ax + b * vx), pz - (az + b * vz));
 }
 
-const HUB_POS = [0.5, -3.5];
+const HUB_POS = [0.5, -2.5];
 
 /**
  * Deterministic rolling steppe heightmap with FBM ridges, sunken conduit channels,
@@ -74,8 +74,8 @@ export function getTerrainHeight(x, z) {
     }
   }
 
-  // Smooth circular flooded basin around Sunken Conduit (17.5, 11.5)
-  const dBasin = Math.hypot(x - 17.5, z - 11.5);
+  // Smooth circular flooded basin around Sunken Conduit (18.0, 11.5)
+  const dBasin = Math.hypot(x - 18.0, z - 11.5);
   if (dBasin < 10.5) {
     const basinFloor = -1.25;
     const blend = 1 - THREE.MathUtils.smoothstep(dBasin, 5.8, 10.5);
@@ -432,7 +432,14 @@ export function createTerrain(concreteMaps, metalTexture, fogColor = new THREE.C
     // Keep immediate landmark foundations clear
     let onPad = false;
     for (const p of PROJECTS) {
-      const clearR = p.landmark === 'capitol' ? 8.0 : p.landmark === 'iterator' ? 5.8 : 4.6;
+      const clearR =
+        p.landmark === 'capitol'
+          ? 8.0
+          : p.landmark === 'cudaMonolith'
+            ? 6.4
+            : p.landmark === 'iterator'
+              ? 5.8
+              : 4.6;
       if (Math.hypot(x - p.position[0], z - p.position[2]) < clearR) {
         onPad = true;
         break;
@@ -442,7 +449,7 @@ export function createTerrain(concreteMaps, metalTexture, fogColor = new THREE.C
 
     const y = getTerrainHeight(x, z);
     // Keep water interior & outer stone curb completely clear of grass; ring outer bank with tall marsh reeds
-    const dWater = Math.hypot(x - 17.5, z - 11.5);
+    const dWater = Math.hypot(x - 18.0, z - 11.5);
     if (dWater < 7.35) continue;
     const isShoreReed = dWater >= 7.35 && dWater <= 9.4;
 

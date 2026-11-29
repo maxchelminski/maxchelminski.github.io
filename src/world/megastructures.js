@@ -241,11 +241,12 @@ export function createMegastructures(concreteMaps, metalTexture, megaLightsTextu
     group.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), cableMat));
   }
 
-  addCatenary(new THREE.Vector3(-56, 14.5, -46), new THREE.Vector3(-74, 26, -110), 7.5);
+  addCatenary(new THREE.Vector3(-56, 14.5, -46), new THREE.Vector3(-74, 21, -110), 7.5);
   addCatenary(new THREE.Vector3(-22, 14.2, -49), new THREE.Vector3(14, 14.8, -50), 5.2);
-  addCatenary(new THREE.Vector3(32, 14.5, -48), new THREE.Vector3(82, 24, -106), 7.2);
-  addCatenary(new THREE.Vector3(-22, 13.2, -49), new THREE.Vector3(-5, 11.4, -21), 3.8);
-  addCatenary(new THREE.Vector3(32, 13.5, -48), new THREE.Vector3(13.5, 14.2, -6.5), 4.6);
+  addCatenary(new THREE.Vector3(32, 14.5, -48), new THREE.Vector3(82, 20, -106), 7.2);
+  addCatenary(new THREE.Vector3(-22, 13.2, -49), new THREE.Vector3(-23.5, 11.4, -18.5), 3.8);
+  addCatenary(new THREE.Vector3(-23.5, 11.4, -18.5), new THREE.Vector3(-15.2, 9.6, 15.8), 3.8);
+  addCatenary(new THREE.Vector3(32, 13.5, -48), new THREE.Vector3(15.2, 14.2, -6.5), 4.6);
 
   return {
     group,

@@ -37,6 +37,7 @@ body {
   height: 100%;
   display: block;
   cursor: grab;
+  touch-action: none;
 }
 
 #scene-canvas:active {
@@ -764,6 +765,29 @@ body {
   gap: 6px;
 }
 
+.drawer-repo-link {
+  text-decoration: none;
+  text-align: center;
+}
+
+.mobile-stepper {
+  display: none;
+  pointer-events: auto;
+  align-items: center;
+  gap: 10px;
+}
+
+.mobile-stepper.is-hidden {
+  display: none !important;
+}
+
+.mobile-pan-hint {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 0.12em;
+  color: rgba(226, 232, 224, 0.75);
+}
+
 .btn-secondary {
   appearance: none;
   background: rgba(255, 255, 255, 0.04);
@@ -805,15 +829,118 @@ body {
 }
 
 .index-card {
-  width: min(760px, 100%);
-  max-height: 84vh;
+  width: min(860px, 100%);
+  max-height: 88vh;
   overflow-y: auto;
-  background: rgba(18, 24, 28, 0.94);
+  background: rgba(16, 22, 26, 0.95);
   border: 1px solid var(--panel-border);
   padding: 24px;
   display: flex;
   flex-direction: column;
   gap: 18px;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(226, 232, 224, 0.24) transparent;
+}
+
+/* Mobile Landing Hero (hidden on wide desktop, featured on mobile directory) */
+.mobile-landing-hero {
+  display: none;
+  flex-direction: column;
+  gap: 11px;
+  padding-bottom: 16px;
+  border-bottom: 1px solid rgba(226, 232, 224, 0.14);
+}
+
+.mobile-bio-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.mobile-eyebrow {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  letter-spacing: 0.16em;
+  color: var(--accent);
+}
+
+.mobile-hero-title {
+  margin: 3px 0 0;
+  font-family: var(--font-serif);
+  font-size: 28px;
+  font-weight: 600;
+  line-height: 1.08;
+}
+
+.btn-enter-3d {
+  appearance: none;
+  background: var(--accent);
+  color: #111619;
+  border: none;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.12em;
+  padding: 9px 13px;
+  border-radius: 2px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.mobile-bio-copy {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.55;
+  color: rgba(232, 235, 228, 0.88);
+}
+
+.mobile-bio-copy strong {
+  color: #ffffff;
+  font-weight: 500;
+}
+
+.mobile-quick-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+
+.mobile-quick-links a {
+  text-decoration: none;
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  letter-spacing: 0.08em;
+  padding: 5px 10px;
+  border: 1px solid rgba(226, 232, 224, 0.22);
+  border-radius: 2px;
+  color: var(--text-main);
+  background: rgba(255, 255, 255, 0.04);
+}
+
+.mobile-rotate-tip {
+  font-size: 11.5px;
+  line-height: 1.45;
+  color: #d6c8a9;
+  background: rgba(245, 184, 100, 0.09);
+  border: 1px solid rgba(245, 184, 100, 0.25);
+  padding: 8px 11px;
+  border-radius: 2px;
+}
+
+.index-subtitle-inline {
+  font-size: 11px;
+  color: var(--text-muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.index-open-link {
+  background: rgba(245, 184, 100, 0.1) !important;
+  border-color: rgba(245, 184, 100, 0.35) !important;
+  color: #f8dfb6 !important;
 }
 
 .index-header {
@@ -959,25 +1086,59 @@ body {
 
 @media (max-width: 780px) {
   .hud-top {
-    padding: 14px 16px;
+    padding: 12px 14px;
+  }
+  .brand-subtitle {
+    display: none;
+  }
+  #btn-sound {
+    display: none;
   }
   .hud-bottom {
-    padding: 12px 16px;
+    padding: 12px 14px;
+    justify-content: center;
   }
   .overview-hint {
     display: none;
   }
+  .mobile-stepper {
+    display: flex;
+  }
+  .landmark-marker {
+    padding: 5px 8px;
+  }
+  .marker-title {
+    font-size: 11px;
+  }
   .project-drawer {
     top: auto;
-    right: 12px;
-    left: 12px;
-    bottom: 42px;
+    right: 10px;
+    left: 10px;
+    bottom: 12px;
     width: auto;
-    max-height: 39vh;
+    max-height: 44vh;
     padding: 14px 16px;
     gap: 8px;
   }
   .drawer-title {
-    font-size: 26px;
+    font-size: 25px;
+  }
+  .index-modal {
+    padding: 10px;
+    align-items: flex-start;
+  }
+  .index-card {
+    max-height: calc(100dvh - 20px);
+    padding: 16px;
+    gap: 14px;
+  }
+  .mobile-landing-hero {
+    display: flex;
+  }
+  .desktop-index-header {
+    display: none;
+  }
+  .index-list {
+    grid-template-columns: 1fr;
   }
 }

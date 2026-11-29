@@ -164,8 +164,8 @@ function returnToOverview() {
 
 function cycleLandmark(delta) {
   if (!entries.length) return;
-  const idx = focusedEntry ? entries.indexOf(focusedEntry) : 0;
-  const nextIdx = (idx + delta + entries.length) % entries.length;
+  const idx = focusedEntry ? entries.indexOf(focusedEntry) : delta > 0 ? 0 : entries.length - 1;
+  const nextIdx = focusedEntry ? (idx + delta + entries.length) % entries.length : idx;
   selectEntry(entries[nextIdx]);
 }
 
@@ -218,8 +218,7 @@ window.addEventListener('keydown', (e) => {
 window.addEventListener('resize', () => {
   const w = window.innerWidth;
   const h = window.innerHeight;
-  camera.aspect = w / h;
-  camera.updateProjectionMatrix();
+  cameraRig.updateProjection();
   renderer.setSize(w, h);
   postPipeline.resize(w, h, renderer.getPixelRatio());
 });

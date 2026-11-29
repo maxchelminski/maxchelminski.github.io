@@ -140,9 +140,14 @@
       </div>
     </header>
 
-    <!-- Minimal bottom hint -->
+    <!-- Minimal bottom hint + mobile 3D structure stepper -->
     <footer id="hud-bottom" class="hud-bottom">
       <div class="overview-hint">Click a structure to explore · Drag to look around</div>
+      <div id="mobile-stepper" class="mobile-stepper">
+        <button id="btn-mob-prev" class="hud-pill" type="button">← PREV</button>
+        <span class="mobile-pan-hint">SWIPE OR STEP</span>
+        <button id="btn-mob-next" class="hud-pill" type="button">NEXT →</button>
+      </div>
     </footer>
 
     <!-- Focused landmark drawer -->
@@ -181,6 +186,16 @@
           <span>OPEN PROJECT</span>
           <span aria-hidden="true">↗</span>
         </a>
+        <a
+          id="drawer-repo"
+          class="btn-secondary drawer-repo-link"
+          href="#"
+          target="_blank"
+          rel="noopener noreferrer"
+          style="display: none"
+        >
+          SOURCE REPOSITORY ↗
+        </a>
         <div class="drawer-nav-row">
           <button id="btn-prev" class="btn-secondary" type="button">← PREV</button>
           <button id="btn-overview" class="btn-secondary" type="button">PLAIN</button>
@@ -189,12 +204,39 @@
       </div>
     </aside>
 
-    <!-- Accessible 2D Index Modal -->
-    <div id="index-modal" class="index-modal" aria-hidden="true" role="dialog" aria-label="Projects">
+    <!-- Accessible 2D Index Modal & Mobile Default Editorial Directory -->
+    <div id="index-modal" class="index-modal" aria-hidden="true" role="dialog" aria-label="Project Directory">
       <div class="index-card">
-        <div class="index-header">
+        <!-- Mobile-focused bio & 3D scene launch banner (shown cleanly when used as mobile landing view) -->
+        <div class="mobile-landing-hero">
+          <div class="mobile-bio-top">
+            <div>
+              <div class="mobile-eyebrow">◈ MAXIMILIAN CHELMINSKI</div>
+              <h2 class="mobile-hero-title">Project Directory</h2>
+            </div>
+            <button id="btn-enter-3d" class="btn-enter-3d" type="button">
+              EXPLORE 3D SCENE →
+            </button>
+          </div>
+          <p class="mobile-bio-copy">
+            M.A. in Quantitative Methods in the Social Sciences (Data Science) from
+            <strong>Columbia University</strong> &amp; B.A. in Economics from
+            <strong>Nagoya University</strong>. Exploring spectral graph theory, mechanistic
+            interpretability, GPU computing, and AI engineering.
+          </p>
+          <div class="mobile-quick-links">
+            <a href="https://github.com/maxchelminski" target="_blank" rel="noopener noreferrer">GitHub ↗</a>
+            <a href="https://www.linkedin.com/in/maximilian-chelminski-16b356383/" target="_blank" rel="noopener noreferrer">LinkedIn ↗</a>
+            <a href="mailto:maximilian.chel@gmail.com">Email ↗</a>
+          </div>
+          <div class="mobile-rotate-tip">
+            <span>⟳</span> Best 3D view in landscape — or tap <strong>Explore 3D Scene</strong> to swipe &amp; step through structures.
+          </div>
+        </div>
+
+        <div class="index-header desktop-index-header">
           <h2>Projects</h2>
-          <button id="btn-close-index" class="drawer-close" type="button">CLOSE ×</button>
+          <button id="btn-close-index" class="drawer-close" type="button">VIEW 3D SCENE ×</button>
         </div>
         <div id="index-list" class="index-list"></div>
         <div class="index-footer">
