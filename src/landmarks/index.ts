@@ -1,10 +1,11 @@
 import { createCapitolLandmark } from './capitol.js';
-import { createIteratorLandmark } from './iterator.js';
 import { createCudaMonolithLandmark } from './cudaMonolith.js';
+import { createIteratorLandmark } from './iterator.js';
 import { createRelaySpireLandmark } from './relaySpire.js';
 import { createSunkenConduitLandmark } from './sunkenConduit.js';
+import type { LandmarkInstance, LandmarkKey, Project, SceneAssets } from '../types.ts';
 
-const BUILDERS = {
+const BUILDERS: Record<LandmarkKey, (assets: SceneAssets) => LandmarkInstance> = {
   capitol: createCapitolLandmark,
   iterator: createIteratorLandmark,
   cudaMonolith: createCudaMonolithLandmark,
@@ -12,10 +13,6 @@ const BUILDERS = {
   sunkenConduit: createSunkenConduitLandmark,
 };
 
-/**
- * Factory mapping each project's `landmark` key to its modular 3D structure.
- */
-export function buildLandmark(project, assets) {
-  const builder = BUILDERS[project.landmark] || createRelaySpireLandmark;
-  return builder(assets);
+export function buildLandmark(project: Project, assets: SceneAssets): LandmarkInstance {
+  return BUILDERS[project.landmark](assets);
 }

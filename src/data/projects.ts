@@ -1,11 +1,6 @@
-/**
- * Data-driven project registry.
- * Arranged in a balanced ring around the central junction hub:
- * - Eigenpolitics commands the northern center crest
- * - Relay Spire (mid-left) & CUDA Studio (front-left, in front of Relay Spire) flank the west
- * - Gemma Semantic Axes (mid-right) & Sunken Conduit (front-right) flank the east
- */
-export const PROJECTS = [
+import type { Project } from '../types.ts';
+
+export const PROJECTS: readonly Project[] = [
   {
     id: 'eigenpolitics',
     title: 'Eigenpolitics',
@@ -20,7 +15,7 @@ export const PROJECTS = [
     accent: '#f5b864',
     tags: ['Spectral Graph Theory', 'Graph Laplacian', 'US Senate'],
     description:
-      'Modeling the U.S. Senate as a dynamic graph to quantify polarization as a topological phase transition and identify spectral gaps in voting patterns.',
+      'Models the U.S. Senate as a dynamic graph to measure polarization as a topological phase transition and track spectral gaps in voting records.',
     simModes: [
       { id: 'polarized', label: 'Bimodal' },
       { id: 'bipartisan', label: 'Cross-Aisle' },
@@ -41,7 +36,7 @@ export const PROJECTS = [
     accent: '#5eead4',
     tags: ['Mechanistic Interp', 'Gemma-2-2B', 'SAE Lens'],
     description:
-      'Laplacian eigendecomposition across 16,384 Layer 20 Sparse Autoencoder features in Gemma-2-2B, isolating steerable formal-syntax vs. narrative-experience axes.',
+      'Laplacian eigendecomposition over 16,384 Layer 20 sparse autoencoder features in Gemma-2-2B to isolate steerable formal-syntax vs. narrative-experience axes.',
     simModes: [
       { id: 'formal-narrative', label: 'Formal ↔ Narrative' },
       { id: 'objective-subjective', label: 'Objective ↔ Subjective' },
@@ -51,7 +46,7 @@ export const PROJECTS = [
   {
     id: 'cuda-studio',
     title: 'CUDA Studio',
-    subtitle: 'Fieldwork — Interactive GPU & Parallel Computing Course',
+    subtitle: 'Fieldwork: Interactive GPU & Parallel Computing Course',
     status: 'LIVE',
     url: 'https://maxchelminski.github.io/cuda-studio/',
     repoUrl: 'https://github.com/maxchelminski/cuda-studio',
@@ -63,7 +58,7 @@ export const PROJECTS = [
     accent: '#6be885',
     tags: ['CUDA', 'C++', 'Parallel Architecture', 'Interactive Course'],
     description:
-      'A 49-session interactive browser course on C++ and GPU parallel computing — featuring guided prediction checks, hands-on kernel labs, browser-saved notebooks, and parametric spaced-repetition reviews.',
+      'A 49-session browser course on C++ and GPU parallel computing with prediction checks, kernel labs, local notebooks, and spaced-repetition reviews.',
     simModes: [
       { id: 'warp-wave', label: 'SIMD Warp Wave' },
       { id: 'tiled-gemm', label: 'Tiled Matrix GEMM' },
@@ -74,7 +69,7 @@ export const PROJECTS = [
     id: 'relay-spire',
     title: 'Relay Spire',
     markerTag: 'WIP',
-    subtitle: 'Manifold of State — Cliodynamics & LLM Geometry',
+    subtitle: 'Manifold of State: Cliodynamics & LLM Geometry',
     status: 'WIP',
     url: 'https://github.com/maxchelminski/manifold-of-state',
     ctaLabel: 'VIEW WIP REPO',
@@ -86,8 +81,7 @@ export const PROJECTS = [
     accent: '#ef8354',
     tags: ['Work in Progress', 'Cliodynamics', 'Mechanistic Interp', 'Dynamical Systems'],
     description:
-      'Bridging cliodynamics and mechanistic interpretability to uncover how language models quantify abstract socio-political formations — modeling states along a high-dimensional manifold where basins of attraction host stable regimes and saddle points mark historical transitions.',
-    simModes: [],
+      'Combines cliodynamics and mechanistic interpretability to test how language models represent socio-political structures, mapping states onto a manifold where stable regimes form basins of attraction and transitions pass through saddle points.',
   },
   {
     id: 'sunken-conduit',
@@ -104,8 +98,7 @@ export const PROJECTS = [
     lookAtOffset: [0, 1.8, 0],
     accent: '#9db4c8',
     tags: ['Archive', 'GitHub'],
-    description: 'A collection of earlier network analyses, interactive widgets, and smaller works.',
-    simModes: [],
+    description: 'Earlier network analyses, interactive widgets, and smaller experiments.',
     archiveLinks: [
       {
         title: 'League Spectral Topology',
