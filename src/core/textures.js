@@ -245,41 +245,6 @@ export function createIndustrialMetalTexture({
 }
 
 /**
- * Emissive micro-grid texture for distant Iterator underbellies & megastructure trenches
- * (gives colossal background monoliths faint glowing maintenance lights in the mist).
- */
-export function createMegastructureLightsTexture() {
-  const size = 256;
-  const canvas = document.createElement('canvas');
-  canvas.width = size;
-  canvas.height = size;
-  const ctx = canvas.getContext('2d');
-
-  ctx.fillStyle = '#000000';
-  ctx.fillRect(0, 0, size, size);
-
-  for (let y = 8; y < size; y += 12) {
-    const rowActive = hash2(y, 9.2) > 0.35;
-    if (!rowActive) continue;
-    for (let x = 6; x < size; x += 8) {
-      const p = hash2(x * 3.1, y * 7.7);
-      if (p > 0.76) {
-        ctx.fillStyle = p > 0.93 ? '#5eead4' : '#e8a85a';
-        ctx.globalAlpha = 0.35 + hash2(x, y) * 0.65;
-        ctx.fillRect(x, y, 4, 2);
-      }
-    }
-  }
-
-  const tex = new THREE.CanvasTexture(canvas);
-  tex.wrapS = THREE.RepeatWrapping;
-  tex.wrapT = THREE.RepeatWrapping;
-  tex.repeat.set(4, 2);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  return tex;
-}
-
-/**
  * Intricate Rain World circular Karma / Semantic Axis glyph emblem.
  */
 export function createIteratorGlyphTexture(glowHex = '#5eead4') {

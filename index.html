@@ -33,9 +33,11 @@
       rel="stylesheet"
     />
     <style>
-      html, body { margin: 0; background: #13181b; color: #e8ebe4; }
+      html, body { margin: 0; background: #13181b; color: #e8ebe4; overflow: hidden; }
       button { background: transparent; color: inherit; border: none; }
+      .profile-popover, .project-drawer, .index-modal { opacity: 0; pointer-events: none; }
     </style>
+    <link rel="stylesheet" href="/src/style.css" />
   </head>
   <body>
     <canvas id="scene-canvas" aria-label="Interactive 3D project landscape"></canvas>

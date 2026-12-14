@@ -477,24 +477,25 @@ export function createCapitolLandmark({ concreteMaps, limestoneTexture, metalTex
   const tmpColor = new THREE.Color();
   const activeEdges = [];
 
+  const HUDDLES = {
+    polarized: [
+      new THREE.Vector3(-2.9, 1.26, 3.35),
+      new THREE.Vector3(2.9, 1.26, 3.35),
+    ],
+    bipartisan: [
+      new THREE.Vector3(-0.75, 1.26, 3.38),
+      new THREE.Vector3(0.75, 1.26, 3.38),
+    ],
+    factions: [
+      new THREE.Vector3(-4.2, 1.26, 3.25),
+      new THREE.Vector3(-1.45, 1.26, 3.65),
+      new THREE.Vector3(1.45, 1.26, 3.65),
+      new THREE.Vector3(4.2, 1.26, 3.25),
+    ],
+  };
+
   function computeTargets(time) {
-    const huddles =
-      activeMode === 'polarized'
-        ? [
-            new THREE.Vector3(-2.9, 1.26, 3.35),
-            new THREE.Vector3(2.9, 1.26, 3.35),
-          ]
-        : activeMode === 'bipartisan'
-          ? [
-              new THREE.Vector3(-0.75, 1.26, 3.38),
-              new THREE.Vector3(0.75, 1.26, 3.38),
-            ]
-          : [
-              new THREE.Vector3(-4.2, 1.26, 3.25),
-              new THREE.Vector3(-1.45, 1.26, 3.65),
-              new THREE.Vector3(1.45, 1.26, 3.65),
-              new THREE.Vector3(4.2, 1.26, 3.25),
-            ];
+    const huddles = HUDDLES[activeMode] || HUDDLES.factions;
 
     for (let i = 0; i < SENATOR_COUNT; i++) {
       const s = senators[i];

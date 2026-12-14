@@ -65,7 +65,6 @@ export interface SceneAssets {
   readonly concreteMaps: ConcreteMaps;
   readonly limestoneTexture: THREE.CanvasTexture;
   readonly metalTexture: THREE.CanvasTexture;
-  readonly megaLightsTexture: THREE.CanvasTexture;
   readonly glyphTexture: THREE.CanvasTexture;
   readonly glowTexture: THREE.CanvasTexture;
 }
@@ -88,28 +87,10 @@ export interface LandmarkInstance {
   ) => void;
 }
 
-export interface FadeableMaterial {
-  readonly mat: THREE.Material;
-  readonly origOpacity: number;
-  readonly origTransparent: boolean;
-  readonly origDepthWrite: boolean;
-}
-
-export interface FadeableLight {
-  readonly light: { intensity: number };
-  readonly baseIntensity: number;
-}
-
 export interface LandmarkEntry {
   readonly project: Project;
   readonly instance: LandmarkInstance;
   readonly groundY: number;
-  readonly fadeables: {
-    readonly materials: readonly FadeableMaterial[];
-    readonly lights: readonly FadeableLight[];
-  };
-  fade: number;
-  wasFading: boolean;
 }
 
 export function assertNever(value: never): never {

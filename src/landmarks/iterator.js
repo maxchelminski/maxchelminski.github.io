@@ -577,6 +577,13 @@ export function createIteratorLandmark({ concreteMaps, metalTexture, glyphTextur
   poleBAnchor.position.copy(axisNormal).multiplyScalar(-3.35);
   manifoldGroup.add(poleAAnchor, poleBAnchor);
 
+  const worldA = new THREE.Vector3();
+  const worldB = new THREE.Vector3();
+  const axisAnchorsResult = [
+    { label: 'FORMAL', worldPos: worldA, color: '#5eead4' },
+    { label: 'NARRATIVE', worldPos: worldB, color: '#f5a35a' },
+  ];
+
   const posVec = new THREE.Vector3();
   const tmpColor = new THREE.Color();
   const cDim = new THREE.Color('#132c33');
@@ -589,14 +596,9 @@ export function createIteratorLandmark({ concreteMaps, metalTexture, glyphTextur
     hitMesh,
     setMode() {},
     getAxisAnchors() {
-      const worldA = new THREE.Vector3();
-      const worldB = new THREE.Vector3();
       poleAAnchor.getWorldPosition(worldA);
       poleBAnchor.getWorldPosition(worldB);
-      return [
-        { label: 'FORMAL', worldPos: worldA, color: '#5eead4' },
-        { label: 'NARRATIVE', worldPos: worldB, color: '#f5a35a' },
-      ];
+      return axisAnchorsResult;
     },
     update(time, dt, { hovered, focused }) {
       const clampedDt = Math.min(dt, 0.05);

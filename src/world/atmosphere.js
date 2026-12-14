@@ -17,7 +17,7 @@ export function createAtmosphere(glowTexture) {
     blending: THREE.AdditiveBlending,
     uniforms: {
       uTime: { value: 0 },
-      uColor: { value: new THREE.Color('#f2cb96') },
+      uColor: { value: new THREE.Color('#ebf5ff') },
     },
     vertexShader: /* glsl */ `
       varying vec2 vUv;
@@ -41,7 +41,7 @@ export function createAtmosphere(glowTexture) {
         float edge = pow(max(abs(dot(normalize(vNormalW), normalize(vViewDir))), 0.0001), 2.6);
         float vFade = smoothstep(0.05, 0.42, vUv.y) * smoothstep(0.98, 0.28, vUv.y);
         float shimmer = 0.75 + 0.25 * sin(uTime * 0.45 + vUv.x * 6.2831);
-        float alpha = edge * vFade * shimmer * 0.042;
+        float alpha = edge * vFade * shimmer * 0.032;
         gl_FragColor = vec4(uColor, max(alpha, 0.0));
       }
     `,
@@ -103,8 +103,8 @@ export function createAtmosphere(glowTexture) {
         float radialFade = 1.0 - smoothstep(0.25, 1.0, length(centered));
         vec2 uv = vUv * vec2(3.5, 2.5) + vec2(uTime * 0.032, uTime * 0.012);
         float n = noise(uv) * 0.65 + noise(uv * 2.2 - vec2(uTime * 0.02, 0.0)) * 0.35;
-        float alpha = smoothstep(0.38, 0.84, n) * radialFade * 0.14;
-        gl_FragColor = vec4(0.32, 0.40, 0.42, max(alpha, 0.0));
+        float alpha = smoothstep(0.38, 0.84, n) * radialFade * 0.11;
+        gl_FragColor = vec4(0.62, 0.74, 0.82, max(alpha, 0.0));
       }
     `,
   });

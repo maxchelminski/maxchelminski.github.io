@@ -1,4 +1,3 @@
-import './style.css';
 import * as THREE from 'three';
 
 import { createCameraRig } from './core/cameraRig.ts';
@@ -8,23 +7,19 @@ import {
   createIndustrialMetalTexture,
   createIteratorGlyphTexture,
   createLimestoneTexture,
-  createMegastructureLightsTexture,
   createSoftGlowTexture,
 } from './core/textures.js';
 import { PROJECTS } from './data/projects.ts';
 import { buildLandmark } from './landmarks/index.ts';
-import type {
-  FadeableLight,
-  FadeableMaterial,
-  LandmarkEntry,
-  QualityMode,
-  SceneAssets,
-} from './types.ts';
+import type { LandmarkEntry, QualityMode, SceneAssets } from './types.ts';
 import { createHud } from './ui/hud.ts';
 import { createAtmosphere } from './world/atmosphere.js';
 import { createMegastructures } from './world/megastructures.js';
 import { createSkyDome } from './world/sky.js';
 import { createTerrain, getTerrainHeight } from './world/terrain.js';
+
+const LOW_END_GPU_RE =
+  /swiftshader|llvmpipe|software|microsoft basic render|intel\(r\)\s*hd|mali-4|adreno\s*[34]|powervr/i;
 
 function getSceneCanvas(): HTMLCanvasElement {
   const el = document.getElementById('scene-canvas');
@@ -34,76 +29,36 @@ function getSceneCanvas(): HTMLCanvasElement {
   return el;
 }
 
-function collectFadeables(root: THREE.Object3D): LandmarkEntry['fadeables'] {
-  const materials = new Map<THREE.Material, FadeableMaterial>();
-  const lights: FadeableLight[] = [];
-
-  root.traverse((obj) => {
-    if (obj instanceof THREE.Light) {
-      lights.push({ light: obj, baseIntensity: obj.intensity });
-    }
-    if (!(obj instanceof THREE.Mesh) && !(obj instanceof THREE.Points) && !(obj instanceof THREE.Line)) {
-      return;
-    }
-    const mats: readonly THREE.Material[] = Array.isArray(obj.material)
-      ? obj.material
-      : [obj.material];
-    for (const mat of mats) {
-      if (!mat.visible || mat instanceof THREE.ShaderMaterial || materials.has(mat)) continue;
-      materials.set(mat, {
-        mat,
-        origOpacity: mat.opacity,
-        origTransparent: mat.transparent,
-        origDepthWrite: mat.depthWrite,
-      });
-    }
-  });
-
-  return { materials: Array.from(materials.values()), lights };
+function getDeviceMemoryGb(): number | null {
+  if (!('deviceMemory' in navigator)) return null;
+  const val: unknown = Reflect.get(navigator, 'deviceMemory');
+  return typeof val === 'number' ? val : null;
 }
 
-function updateEntryFade(
-  entry: LandmarkEntry,
-  dt: number,
-  elapsed: number,
-  hoveredEntry: LandmarkEntry | null,
-  focusedEntry: LandmarkEntry | null
-): void {
-  const isFocused = focusedEntry === entry;
-  const shouldShow = focusedEntry === null || isFocused;
-  const fadeSpeed = shouldShow ? 6.5 : 8.5;
-  entry.fade = THREE.MathUtils.lerp(entry.fade, shouldShow ? 1.0 : 0.0, 1 - Math.exp(-dt * fadeSpeed));
-
-  if (entry.fade < 0.03) {
-    entry.fade = 0.0;
-    entry.instance.root.visible = false;
-    return;
-  }
-
-  entry.instance.root.visible = true;
-  entry.instance.update(elapsed, dt, { hovered: hoveredEntry === entry, focused: isFocused });
-
-  if (entry.fade < 0.995) {
-    entry.wasFading = true;
-    for (const item of entry.fadeables.materials) {
-      item.mat.transparent = true;
-      item.mat.depthWrite = false;
-      item.mat.opacity = item.origOpacity * entry.fade;
-    }
-    for (const item of entry.fadeables.lights) {
-      item.light.intensity *= entry.fade;
-    }
-  } else if (entry.wasFading) {
-    entry.wasFading = false;
-    for (const item of entry.fadeables.materials) {
-      item.mat.opacity = item.origOpacity;
-      item.mat.transparent = item.origTransparent;
-      item.mat.depthWrite = item.origDepthWrite;
-    }
-  }
+function isLowSpecGpu(gl: WebGLRenderingContext | WebGL2RenderingContext): boolean {
+  const debugExt = gl.getExtension('WEBGL_debug_renderer_info');
+  if (!debugExt) return false;
+  const raw: unknown = gl.getParameter(debugExt.UNMASKED_RENDERER_WEBGL);
+  return typeof raw === 'string' && LOW_END_GPU_RE.test(raw);
 }
 
-// --- 1. Renderer, Scene & Lighting ---
+function detectInitialQuality(renderer: THREE.WebGLRenderer): QualityMode {
+  const isMobile = window.matchMedia('(pointer: coarse)').matches || window.innerWidth < 760;
+  const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const lowCores =
+    typeof navigator.hardwareConcurrency === 'number' &&
+    navigator.hardwareConcurrency > 0 &&
+    navigator.hardwareConcurrency <= 4;
+  const memGb = getDeviceMemoryGb();
+  const lowMemory = memGb !== null && memGb <= 4;
+
+  if (isMobile || reducedMotion || lowCores || lowMemory || isLowSpecGpu(renderer.getContext())) {
+    return 'eco';
+  }
+  return 'high';
+}
+
+// --- 1. Renderer, Scene & Daylight Lighting ---
 const canvas = getSceneCanvas();
 const renderer = new THREE.WebGLRenderer({
   canvas,
@@ -116,11 +71,13 @@ renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 1.08;
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+// Bake static sunlight shadows once instead of re-rendering a 2048x2048 depth map 60x/sec
+renderer.shadowMap.autoUpdate = false;
 
-const fogColor = new THREE.Color('#5a686b');
+const fogColor = new THREE.Color('#88a5b8');
 const scene = new THREE.Scene();
 scene.background = fogColor;
-scene.fog = new THREE.FogExp2(fogColor, 0.0098);
+scene.fog = new THREE.FogExp2(fogColor, 0.0072);
 
 const camera = new THREE.PerspectiveCamera(44, window.innerWidth / window.innerHeight, 0.3, 420);
 const cameraRig = createCameraRig(camera, canvas);
@@ -128,12 +85,12 @@ const cameraRig = createCameraRig(camera, canvas);
 const sky = createSkyDome();
 scene.add(sky.mesh);
 scene.environment = sky.bakeEnvironment(renderer);
-scene.environmentIntensity = 0.88;
+scene.environmentIntensity = 0.92;
 
-scene.add(new THREE.HemisphereLight('#c4d8dc', '#384636', 1.15));
+scene.add(new THREE.HemisphereLight('#d8ecff', '#485b42', 1.28));
 
-const sunLight = new THREE.DirectionalLight('#f8d8ab', 2.45);
-sunLight.position.set(-42, 44, 34);
+const sunLight = new THREE.DirectionalLight('#fff7ea', 2.4);
+sunLight.position.set(-36, 62, 34);
 sunLight.castShadow = true;
 sunLight.shadow.mapSize.set(2048, 2048);
 sunLight.shadow.camera.near = 10;
@@ -145,7 +102,7 @@ sunLight.shadow.camera.bottom = -48;
 sunLight.shadow.bias = -0.00045;
 scene.add(sunLight);
 
-const rimLight = new THREE.DirectionalLight('#7eb2c4', 0.85);
+const rimLight = new THREE.DirectionalLight('#90bfe0', 0.8);
 rimLight.position.set(34, 24, -46);
 scene.add(rimLight);
 
@@ -154,17 +111,12 @@ const assets: SceneAssets = {
   concreteMaps: createConcreteMaps(),
   limestoneTexture: createLimestoneTexture(),
   metalTexture: createIndustrialMetalTexture(),
-  megaLightsTexture: createMegastructureLightsTexture(),
   glyphTexture: createIteratorGlyphTexture('#5eead4'),
   glowTexture: createSoftGlowTexture(),
 };
 
 const terrain = createTerrain(assets.concreteMaps, assets.metalTexture, fogColor);
-const megastructures = createMegastructures(
-  assets.concreteMaps,
-  assets.metalTexture,
-  assets.megaLightsTexture
-);
+const megastructures = createMegastructures(assets.concreteMaps, assets.metalTexture);
 const atmosphere = createAtmosphere(assets.glowTexture);
 scene.add(terrain.group, megastructures.group, atmosphere.group);
 
@@ -178,33 +130,32 @@ for (const project of PROJECTS) {
   instance.root.position.set(project.position[0], groundY, project.position[2]);
   scene.add(instance.root);
 
-  const entry: LandmarkEntry = {
-    project,
-    instance,
-    groundY,
-    fade: 1.0,
-    wasFading: false,
-    fadeables: collectFadeables(instance.root),
-  };
+  const entry: LandmarkEntry = { project, instance, groundY };
   entries.push(entry);
   hitMeshes.push(instance.hitMesh);
   entryByHitMesh.set(instance.hitMesh, entry);
 }
 
+// Bake initial static shadow map once after all landmarks & terrain are mounted
+renderer.shadowMap.needsUpdate = true;
+
 // --- 3. Quality, Interaction & HUD ---
 const postPipeline = createPostPipeline(renderer, scene, camera);
 const raycaster = new THREE.Raycaster();
 const pointerNDC = new THREE.Vector2(-99, -99);
+const prevCamPos = new THREE.Vector3(Infinity, Infinity, Infinity);
 
 let qualityMode: QualityMode = 'high';
 let userOverrodeQuality = false;
 let hoveredEntry: LandmarkEntry | null = null;
 let focusedEntry: LandmarkEntry | null = null;
+let pointerDirty = false;
 
 function selectEntry(entry: LandmarkEntry): void {
   focusedEntry = entry;
   cameraRig.focusOn(entry);
   hud.setFocused(entry);
+  pointerDirty = true;
 }
 
 function returnToOverview(): void {
@@ -212,6 +163,7 @@ function returnToOverview(): void {
   focusedEntry = null;
   cameraRig.returnToOverview();
   hud.setFocused(null);
+  pointerDirty = true;
 }
 
 function cycleLandmark(delta: number): void {
@@ -229,6 +181,7 @@ function applyQualityPreset(mode: QualityMode): QualityMode {
   const dpr = Math.min(window.devicePixelRatio || 1, mode === 'eco' ? 1.0 : 1.5);
   renderer.setPixelRatio(dpr);
   renderer.shadowMap.enabled = mode !== 'eco';
+  if (mode === 'high') renderer.shadowMap.needsUpdate = true;
   terrain.setQuality(mode);
   atmosphere.setQuality(mode);
   postPipeline.resize(window.innerWidth, window.innerHeight, dpr);
@@ -247,8 +200,7 @@ const hud = createHud({
   },
 });
 
-const isMobileDevice = window.matchMedia('(pointer: coarse)').matches || window.innerWidth < 760;
-if (isMobileDevice) applyQualityPreset('eco');
+applyQualityPreset(detectInitialQuality(renderer));
 
 function raycastLandmark(): LandmarkEntry | null {
   raycaster.setFromCamera(pointerNDC, camera);
@@ -259,6 +211,7 @@ function raycastLandmark(): LandmarkEntry | null {
 
 window.addEventListener('pointermove', (e: PointerEvent) => {
   pointerNDC.set((e.clientX / window.innerWidth) * 2 - 1, -(e.clientY / window.innerHeight) * 2 + 1);
+  pointerDirty = true;
 });
 
 canvas.addEventListener('click', () => {
@@ -291,6 +244,8 @@ window.addEventListener('resize', () => {
   cameraRig.updateProjection();
   renderer.setSize(w, h);
   postPipeline.resize(w, h, renderer.getPixelRatio());
+  hud.onResize();
+  pointerDirty = true;
 });
 
 const clock = new THREE.Clock();
@@ -307,12 +262,12 @@ let perfTime = 0;
 let perfChecked = false;
 
 function checkPerfFallback(rawDt: number): void {
-  if (perfChecked || userOverrodeQuality || qualityMode !== 'high' || elapsed <= 1.0) return;
+  if (perfChecked || userOverrodeQuality || qualityMode !== 'high' || elapsed <= 1.2) return;
   perfFrames++;
   perfTime += rawDt;
   if (perfTime >= 2.5) {
     perfChecked = true;
-    if (perfFrames / perfTime < 24) applyQualityPreset('eco');
+    if (perfFrames / perfTime < 36) applyQualityPreset('eco');
   }
 }
 
@@ -325,17 +280,25 @@ function animate(): void {
   elapsed += dt;
   checkPerfFallback(rawDt);
 
-  hoveredEntry = raycastLandmark();
-  canvas.classList.toggle('is-hovering', hoveredEntry !== null);
-
   cameraRig.update(dt, elapsed);
+
+  const camMoved = prevCamPos.distanceToSquared(camera.position) > 0.0004;
+  if (pointerDirty || camMoved) {
+    prevCamPos.copy(camera.position);
+    pointerDirty = false;
+    hoveredEntry = raycastLandmark();
+    canvas.classList.toggle('is-hovering', hoveredEntry !== null);
+  }
+
   sky.update(elapsed);
   terrain.update(elapsed);
-  megastructures.update(elapsed);
   atmosphere.update(elapsed);
 
   for (const entry of entries) {
-    updateEntryFade(entry, dt, elapsed, hoveredEntry, focusedEntry);
+    entry.instance.update(elapsed, dt, {
+      hovered: hoveredEntry === entry,
+      focused: focusedEntry === entry,
+    });
   }
 
   if (qualityMode === 'high') {

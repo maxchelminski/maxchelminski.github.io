@@ -27,11 +27,12 @@ const GRADE_FRAGMENT_SHADER = /* glsl */ `
   void main() {
     vec3 col = texture2D(tDiffuse, vUv).rgb;
     float lum = dot(col, vec3(0.2126, 0.7152, 0.0722));
-    col *= mix(vec3(0.90, 0.97, 1.04), vec3(1.04, 1.00, 0.94), smoothstep(0.08, 0.72, lum));
-    col = mix(col, smoothstep(0.0, 1.0, col), 0.12);
+    // Clean neutral-cool daylight grade preserving sky blues and natural greens
+    col *= mix(vec3(0.95, 0.98, 1.03), vec3(1.01, 1.00, 0.99), smoothstep(0.08, 0.75, lum));
+    col = mix(col, smoothstep(0.0, 1.0, col), 0.09);
 
     vec2 centered = vUv - 0.5;
-    col *= clamp(1.0 - dot(centered, centered) * 0.48, 0.68, 1.0);
+    col *= clamp(1.0 - dot(centered, centered) * 0.38, 0.75, 1.0);
 
     float dither = fract(sin(dot(vUv + fract(uTime * 0.07), vec2(12.9898, 78.233))) * 43758.5453);
     gl_FragColor = vec4(col + (dither - 0.5) / 255.0, 1.0);
@@ -58,7 +59,12 @@ export function createPostPipeline(
   composer.setPixelRatio(dpr);
   composer.setSize(size.x, size.y);
 
-  const bloomPass = new UnrealBloomPass(new THREE.Vector2(size.x, size.y), 0.32, 0.52, 0.88);
+  const bloomPass = new UnrealBloomPass(
+    new THREE.Vector2(Math.max(1, Math.floor(size.x * 0.5)), Math.max(1, Math.floor(size.y * 0.5))),
+    0.32,
+    0.52,
+    0.88
+  );
   const timeUniform = { value: 0 };
   const gradePass = new ShaderPass({
     uniforms: { tDiffuse: { value: null }, uTime: timeUniform },
@@ -77,7 +83,7 @@ export function createPostPipeline(
     resize(width: number, height: number, pixelRatio: number): void {
       composer.setPixelRatio(pixelRatio);
       composer.setSize(width, height);
-      bloomPass.setSize(width, height);
+      bloomPass.setSize(Math.max(1, Math.floor(width * 0.5)), Math.max(1, Math.floor(height * 0.5)));
       smaaPass.setSize(
         Math.max(1, Math.floor(width * pixelRatio)),
         Math.max(1, Math.floor(height * pixelRatio))

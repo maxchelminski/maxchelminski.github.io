@@ -15,7 +15,6 @@ declare module '*/core/textures.js' {
   export function createIndustrialMetalTexture(options?: {
     repeat?: readonly [number, number];
   }): THREE.CanvasTexture;
-  export function createMegastructureLightsTexture(): THREE.CanvasTexture;
   export function createIteratorGlyphTexture(glowHex?: string): THREE.CanvasTexture;
   export function createSoftGlowTexture(): THREE.CanvasTexture;
 }
@@ -52,11 +51,9 @@ declare module '*/world/megastructures.js' {
 
   export function createMegastructures(
     concreteMaps: { readonly map: THREE.CanvasTexture; readonly bumpMap: THREE.CanvasTexture },
-    metalTexture: THREE.CanvasTexture,
-    megaLightsTexture: THREE.CanvasTexture
+    metalTexture: THREE.CanvasTexture
   ): {
     readonly group: THREE.Group;
-    readonly update: (time: number) => void;
   };
 }
 

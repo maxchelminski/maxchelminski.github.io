@@ -24,11 +24,21 @@ export interface Hud {
   readonly setFocused: (entry: LandmarkEntry | null) => void;
   readonly setQualityLabel: (mode: QualityMode) => void;
   readonly closeOverlays: () => void;
+  readonly onResize: () => void;
   readonly updateProjections: (
     camera: THREE.Camera,
     hoveredEntry: LandmarkEntry | null,
     focusedEntry: LandmarkEntry | null
   ) => void;
+}
+
+interface MarkerCache {
+  readonly el: HTMLButtonElement;
+  visible: boolean;
+  transform: string;
+  hovered: boolean;
+  focused: boolean;
+  dimmed: boolean;
 }
 
 interface HudDom {
@@ -230,8 +240,8 @@ function mountMarkers(
   dom: HudDom,
   entries: readonly LandmarkEntry[],
   onSelect: (entry: LandmarkEntry) => void
-): { readonly markerMap: Map<string, HTMLButtonElement>; readonly axisTags: HTMLDivElement[] } {
-  const markerMap = new Map<string, HTMLButtonElement>();
+): { readonly markerMap: Map<string, MarkerCache>; readonly axisTags: HTMLDivElement[] } {
+  const markerMap = new Map<string, MarkerCache>();
   const axisTags: HTMLDivElement[] = [];
 
   for (const entry of entries) {
@@ -248,7 +258,14 @@ function mountMarkers(
       onSelect(entry);
     });
     dom.markersLayer.appendChild(btn);
-    markerMap.set(project.id, btn);
+    markerMap.set(project.id, {
+      el: btn,
+      visible: true,
+      transform: '',
+      hovered: false,
+      focused: false,
+      dimmed: false,
+    });
   }
 
   for (let i = 0; i < 2; i++) {
@@ -337,33 +354,61 @@ function updateAxisTags(
   axisTags: readonly HTMLDivElement[],
   tmpProj: THREE.Vector3,
   camera: THREE.Camera,
-  focusedEntry: LandmarkEntry | null
+  focusedEntry: LandmarkEntry | null,
+  viewport: { readonly width: number; readonly height: number }
 ): void {
   const anchors = focusedEntry?.instance.getAxisAnchors?.();
   if (!anchors) {
-    for (const tag of axisTags) tag.style.opacity = '0';
+    for (const tag of axisTags) {
+      if (tag.style.opacity !== '0') tag.style.opacity = '0';
+    }
     return;
   }
 
-  const width = window.innerWidth;
-  const height = window.innerHeight;
   anchors.forEach((anchor, idx) => {
     const tag = axisTags[idx];
     if (!tag) return;
-    const { inFront, sx, sy } = projectToScreen(tmpProj.copy(anchor.worldPos), camera, width, height);
+    const { inFront, sx, sy } = projectToScreen(
+      tmpProj.copy(anchor.worldPos),
+      camera,
+      viewport.width,
+      viewport.height
+    );
     if (!inFront) {
       tag.style.opacity = '0';
       return;
     }
+    const rx = Math.round(sx * 2) * 0.5;
+    const ry = Math.round(sy * 2) * 0.5;
     tag.textContent = anchor.label;
     tag.style.color = anchor.color;
     tag.style.opacity = '0.92';
-    tag.style.transform = `translate3d(${String(sx)}px, ${String(sy)}px, 0) translate(-50%, -50%)`;
+    tag.style.transform = `translate3d(${String(rx)}px, ${String(ry)}px, 0) translate(-50%, -50%)`;
   });
 }
 
+function syncMarkerClasses(
+  cache: MarkerCache,
+  hovered: boolean,
+  focused: boolean,
+  dimmed: boolean
+): void {
+  if (cache.hovered !== hovered) {
+    cache.hovered = hovered;
+    cache.el.classList.toggle('is-hovered', hovered);
+  }
+  if (cache.focused !== focused) {
+    cache.focused = focused;
+    cache.el.classList.toggle('is-focused', focused);
+  }
+  if (cache.dimmed !== dimmed) {
+    cache.dimmed = dimmed;
+    cache.el.classList.toggle('is-dimmed', dimmed);
+  }
+}
+
 function updateMarkerElement(
-  el: HTMLButtonElement,
+  cache: MarkerCache,
   entry: LandmarkEntry,
   tmpProj: THREE.Vector3,
   camera: THREE.Camera,
@@ -382,13 +427,30 @@ function updateMarkerElement(
     sx >= viewport.margin && sx <= viewport.width - viewport.margin && sy >= 56 && sy <= viewport.height - 40;
   const visible = inFront && inBounds;
 
-  el.style.display = visible ? 'flex' : 'none';
-  if (visible) {
-    el.style.transform = `translate3d(${String(sx)}px, ${String(sy)}px, 0) translate(-50%, -100%)`;
+  if (cache.visible !== visible) {
+    cache.visible = visible;
+    cache.el.style.display = visible ? 'flex' : 'none';
   }
-  el.classList.toggle('is-hovered', hoveredEntry === entry);
-  el.classList.toggle('is-focused', focusedEntry === entry);
-  el.classList.toggle('is-dimmed', focusedEntry !== null && focusedEntry !== entry);
+  if (visible) {
+    const transform = `translate3d(${String(Math.round(sx * 2) * 0.5)}px, ${String(Math.round(sy * 2) * 0.5)}px, 0) translate(-50%, -100%)`;
+    if (cache.transform !== transform) {
+      cache.transform = transform;
+      cache.el.style.transform = transform;
+    }
+  }
+  const focused = focusedEntry === entry;
+  syncMarkerClasses(cache, hoveredEntry === entry, focused, focusedEntry !== null && !focused);
+}
+
+function mountIndexCards(
+  indexList: HTMLDivElement,
+  entries: readonly LandmarkEntry[],
+  onFocus: (target: LandmarkEntry) => void
+): void {
+  const sortedEntries = [...entries].sort((a, b) => statusOrder(a.project) - statusOrder(b.project));
+  for (const entry of sortedEntries) {
+    indexList.appendChild(createIndexCard(entry, onFocus));
+  }
 }
 
 export function createHud(options: HudOptions): Hud {
@@ -399,6 +461,11 @@ export function createHud(options: HudOptions): Hud {
   ).innerHTML;
   const { markerMap, axisTags } = mountMarkers(dom, options.entries, options.onSelect);
   const tmpProj = new THREE.Vector3();
+  const viewport = {
+    width: window.innerWidth,
+    height: window.innerHeight,
+    margin: window.innerWidth < 640 ? 24 : -50,
+  };
   let overlay: OverlayState = { kind: 'none' };
 
   function setOverlay(next: OverlayState): void {
@@ -423,21 +490,13 @@ export function createHud(options: HudOptions): Hud {
     if (label) label.textContent = mode === 'eco' ? 'ECO' : 'HIGH';
   }
 
-  const sortedEntries = [...options.entries].sort(
-    (a, b) => statusOrder(a.project) - statusOrder(b.project)
-  );
-  for (const entry of sortedEntries) {
-    dom.indexList.appendChild(
-      createIndexCard(entry, (target) => {
-        setOverlay({ kind: 'none' });
-        options.onSelect(target);
-      })
-    );
-  }
-
+  mountIndexCards(dom.indexList, options.entries, (target) => {
+    setOverlay({ kind: 'none' });
+    options.onSelect(target);
+  });
   bindHudControls(dom, options, () => overlay, setOverlay, setQualityLabel);
 
-  const isPortraitMobile = window.innerWidth < 760 && window.innerHeight > window.innerWidth;
+  const isPortraitMobile = viewport.width < 760 && viewport.height > viewport.width;
   setOverlay(isPortraitMobile ? { kind: 'index' } : { kind: 'profile' });
 
   return {
@@ -450,20 +509,23 @@ export function createHud(options: HudOptions): Hud {
         setOverlay({ kind: 'none' });
       }
     },
+    onResize(): void {
+      viewport.width = window.innerWidth;
+      viewport.height = window.innerHeight;
+      viewport.margin = viewport.width < 640 ? 24 : -50;
+    },
     updateProjections(
       camera: THREE.Camera,
       hoveredEntry: LandmarkEntry | null,
       focusedEntry: LandmarkEntry | null
     ): void {
-      const width = window.innerWidth;
-      const viewport = { width, height: window.innerHeight, margin: width < 640 ? 24 : -50 };
       for (const entry of options.entries) {
-        const el = markerMap.get(entry.project.id);
-        if (el) {
-          updateMarkerElement(el, entry, tmpProj, camera, viewport, hoveredEntry, focusedEntry);
+        const cache = markerMap.get(entry.project.id);
+        if (cache) {
+          updateMarkerElement(cache, entry, tmpProj, camera, viewport, hoveredEntry, focusedEntry);
         }
       }
-      updateAxisTags(axisTags, tmpProj, camera, focusedEntry);
+      updateAxisTags(axisTags, tmpProj, camera, focusedEntry, viewport);
     },
   };
 }

@@ -1,19 +1,19 @@
 import * as THREE from 'three';
 
 /**
- * Dramatic Rain World sky dome:
- * Brooding slate-indigo storm canopy parting near the north-western horizon to reveal
- * warm amber-gold atmospheric scatter, multi-layered turbulent FBM clouds, and horizon mist.
+ * Partly-cloudy blue daylight sky dome (NieR: Automata / overgrown ruins atmosphere):
+ * Crisp cerulean-to-azure zenith gradient, airy powder-blue horizon haze, elevated natural
+ * daylight sun, and scattered sunlit white cumulus clouds leaving ~65% open blue sky.
  */
 export function createSkyDome() {
-  const sunDir = new THREE.Vector3(-0.42, 0.22, -0.88).normalize();
+  const sunDir = new THREE.Vector3(-0.38, 0.58, -0.72).normalize();
 
   const uniforms = {
     uTime: { value: 0 },
-    uZenithColor: { value: new THREE.Color('#131c24') },
-    uMidColor: { value: new THREE.Color('#2c3d47') },
-    uHorizonColor: { value: new THREE.Color('#707c7d') },
-    uBreakColor: { value: new THREE.Color('#e8b878') },
+    uZenithColor: { value: new THREE.Color('#275d94') },
+    uMidColor: { value: new THREE.Color('#538ec2') },
+    uHorizonColor: { value: new THREE.Color('#a7c4d6') },
+    uSunColor: { value: new THREE.Color('#fff7e8') },
     uSunDir: { value: sunDir },
   };
 
@@ -35,7 +35,7 @@ export function createSkyDome() {
       uniform vec3 uZenithColor;
       uniform vec3 uMidColor;
       uniform vec3 uHorizonColor;
-      uniform vec3 uBreakColor;
+      uniform vec3 uSunColor;
       uniform vec3 uSunDir;
       varying vec3 vWorldDir;
 
@@ -70,39 +70,38 @@ export function createSkyDome() {
         vec3 dir = normalize(vWorldDir);
         float h = clamp(dir.y, 0.0, 1.0);
 
-        // Rich slate-teal to storm-indigo sky gradient
-        vec3 col = mix(uHorizonColor, uMidColor, smoothstep(0.0, 0.24, h));
-        col = mix(col, uZenithColor, smoothstep(0.20, 0.82, h));
+        // Clear daytime sky blue gradient from airy horizon to rich cerulean zenith
+        vec3 col = mix(uHorizonColor, uMidColor, smoothstep(0.0, 0.22, h));
+        col = mix(col, uZenithColor, smoothstep(0.20, 0.85, h));
 
-        // Warm golden storm-break scatter around the veiled sun
+        // Clean daylight solar glow (no heavy orange golden-hour cast)
         float sunDot = max(dot(dir, uSunDir), 0.0001);
-        col += uBreakColor * pow(sunDot, 4.0) * 0.48;
-        col += vec3(1.0, 0.88, 0.68) * pow(sunDot, 26.0) * 0.52;
+        col += uSunColor * pow(sunDot, 7.0) * 0.22;
+        col += vec3(1.0, 0.99, 0.95) * pow(sunDot, 48.0) * 0.55;
 
-        // Multi-layered heavy Rain World cloud canopy with silver/gold linings
-        if (dir.y > -0.02) {
-          vec2 uv = dir.xz / (max(dir.y, 0.0) + 0.20) * 1.15;
-          float cBase = fbm(uv + vec2(uTime * 0.010, uTime * 0.004));
-          float cDetail = fbm(uv * 2.3 - vec2(uTime * 0.014, -uTime * 0.006));
-          float density = smoothstep(0.34, 0.80, cBase * 0.68 + cDetail * 0.32);
+        // Partly-cloudy fair-weather cumulus patches (plenty of open blue sky!)
+        if (dir.y > 0.0) {
+          vec2 uv = dir.xz / (dir.y + 0.26) * 1.25;
+          float cBase = fbm(uv + vec2(uTime * 0.008, uTime * 0.003));
+          float cDetail = fbm(uv * 2.4 - vec2(uTime * 0.012, -uTime * 0.005));
+          float field = cBase * 0.7 + cDetail * 0.3;
 
-          // Silver-amber rim lighting where clouds thin near the sun break
-          float rim = smoothstep(0.58, 0.28, cBase) * pow(sunDot, 2.2);
-          vec3 darkBelly = vec3(0.11, 0.15, 0.19);
-          vec3 midCloud = vec3(0.36, 0.42, 0.44);
-          vec3 litEdge = mix(vec3(0.68, 0.72, 0.68), uBreakColor * 1.15, pow(sunDot, 1.6));
+          // Higher threshold leaves ~65% clear blue sky with distinct puffy cumulus islands
+          float density = smoothstep(0.50, 0.76, field);
 
-          vec3 cloudCol = mix(darkBelly, midCloud, smoothstep(0.3, 0.75, cDetail));
-          cloudCol = mix(cloudCol, litEdge, clamp(rim * 1.6 + pow(sunDot, 5.0) * 0.55, 0.0, 1.0));
+          vec3 cloudShadow = vec3(0.56, 0.67, 0.77);
+          vec3 cloudBright = vec3(0.96, 0.98, 1.0);
+          float topLight = smoothstep(0.42, 0.78, cDetail) * 0.75 + pow(sunDot, 2.0) * 0.35;
+          vec3 cloudCol = mix(cloudShadow, cloudBright, clamp(topLight, 0.0, 1.0));
 
-          float horizonFade = smoothstep(-0.01, 0.16, dir.y);
-          col = mix(col, cloudCol, density * horizonFade * 0.78);
+          float horizonFade = smoothstep(0.01, 0.14, dir.y);
+          col = mix(col, cloudCol, density * horizonFade * 0.9);
         }
 
-        // Seamless horizon mist band matching scene fog (#657274 tinted warm toward sun)
-        float haze = exp(-abs(dir.y) * 9.5);
-        vec3 horizonMist = mix(vec3(0.36, 0.43, 0.45), uBreakColor * 0.78, pow(sunDot, 3.0) * 0.55);
-        col = mix(col, horizonMist, haze * 0.90);
+        // Soft pale-blue aerial horizon mist matching scene fog (#89a6b8)
+        float haze = exp(-abs(dir.y) * 10.5);
+        vec3 horizonMist = mix(vec3(0.54, 0.65, 0.72), vec3(0.76, 0.85, 0.90), pow(sunDot, 3.0) * 0.4);
+        col = mix(col, horizonMist, haze * 0.86);
 
         gl_FragColor = vec4(max(col, vec3(0.0)), 1.0);
       }
@@ -112,10 +111,6 @@ export function createSkyDome() {
   const mesh = new THREE.Mesh(new THREE.SphereGeometry(320, 40, 24), material);
   mesh.frustumCulled = false;
 
-  /**
-   * Generates an IBL environment map directly from the procedural sky dome
-   * so all metallic, wet-slate, and stone materials get authentic sky reflections!
-   */
   function bakeEnvironment(renderer) {
     const pmrem = new THREE.PMREMGenerator(renderer);
     pmrem.compileEquirectangularShader();
@@ -123,10 +118,9 @@ export function createSkyDome() {
     const envSky = new THREE.Mesh(new THREE.SphereGeometry(50, 24, 16), material);
     envScene.add(envSky);
 
-    // Subtle ground bounce hemisphere so downward normals don't reflect sky
     const groundHemisphere = new THREE.Mesh(
       new THREE.SphereGeometry(48, 16, 12, 0, Math.PI * 2, Math.PI * 0.5, Math.PI * 0.5),
-      new THREE.MeshBasicMaterial({ color: '#2b3329', side: THREE.BackSide })
+      new THREE.MeshBasicMaterial({ color: '#394836', side: THREE.BackSide })
     );
     envScene.add(groundHemisphere);
 
