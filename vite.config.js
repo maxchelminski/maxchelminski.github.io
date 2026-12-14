@@ -4,6 +4,11 @@ import { defineConfig } from 'vite';
 // https://maxchelminski.github.io/ (User Site) and any /<repo>/ subpath.
 export default defineConfig({
   base: './',
+  server: {
+    fs: {
+      strict: false,
+    },
+  },
   build: {
     outDir: 'dist',
     assetsInlineLimit: 4096,

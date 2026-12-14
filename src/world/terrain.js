@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { PROJECTS } from '../data/projects.js';
+import { PROJECTS } from '../data/projects.ts';
 
 function hash2(a, b) {
   const s = Math.sin(a * 127.1 + b * 311.7) * 43758.5453123;
@@ -74,14 +74,6 @@ export function getTerrainHeight(x, z) {
     }
   }
 
-  // Smooth circular flooded basin around Sunken Conduit (18.0, 11.5)
-  const dBasin = Math.hypot(x - 18.0, z - 11.5);
-  if (dBasin < 10.5) {
-    const basinFloor = -1.25;
-    const blend = 1 - THREE.MathUtils.smoothstep(dBasin, 5.8, 10.5);
-    h = THREE.MathUtils.lerp(h, basinFloor, blend);
-  }
-
   // Gently flatten central junction ring
   const dHub = Math.hypot(x - HUB_POS[0], z - HUB_POS[1]);
   if (dHub < 5.5) {
@@ -89,20 +81,23 @@ export function getTerrainHeight(x, z) {
     h = THREE.MathUtils.lerp(h, 0.25, blend * 0.8);
   }
 
-  // Flatten structural foundation pads beneath each landmark
+  // Flatten structural foundation pads beneath each landmark (elevated hillocks under Shrine & Archive)
   for (const p of PROJECTS) {
     const d = Math.hypot(x - p.position[0], z - p.position[2]);
-    const padRadius = p.landmark === 'sunkenConduit' ? 5.8 : 9.0;
-    if (d < padRadius * 1.65) {
+    const padRadius =
+      p.landmark === 'manifoldShrine' ? 9.8 : p.landmark === 'dukesArchive' ? 8.2 : 9.2;
+    if (d < padRadius * 1.8) {
       const targetH =
-        p.landmark === 'sunkenConduit'
-          ? -0.68
-          : p.landmark === 'capitol'
-            ? 0.9
-            : p.landmark === 'iterator'
-              ? 0.55
-              : 0.65;
-      const blend = 1 - THREE.MathUtils.smoothstep(d, padRadius * 0.55, padRadius * 1.65);
+        p.landmark === 'manifoldShrine'
+          ? 2.35
+          : p.landmark === 'dukesArchive'
+            ? 1.25
+            : p.landmark === 'capitol'
+              ? 0.9
+              : p.landmark === 'iterator'
+                ? 0.55
+                : 0.65;
+      const blend = 1 - THREE.MathUtils.smoothstep(d, padRadius * 0.58, padRadius * 1.8);
       h = THREE.MathUtils.lerp(h, targetH, blend);
     }
   }
@@ -271,8 +266,8 @@ export function createTerrain(concreteMaps, metalTexture, fogColor = new THREE.C
     group.add(new THREE.Line(lineGeo, conduitMat));
   }
 
-  // --- 3. Lush Clumped Steppe Grass & Reeds (32,000 crossed tufts in 1 draw call!) ---
-  const MAX_GRASS = 32000;
+  // --- 3. Lush, Even Steppe Grass (40,000 crossed tufts in 1 draw call, uniform-area density!) ---
+  const MAX_GRASS = 40000;
 
   // Build a crossed 2-plane curved grass tuft so blades have rich volume from every camera angle
   function buildGrassTuftGeometry() {
@@ -404,43 +399,60 @@ export function createTerrain(concreteMaps, metalTexture, fogColor = new THREE.C
     new THREE.Color('#5e7450'),
   ];
 
+  // Exact shape-matched foundation + blade-sway clearance for every landmark (zero corner clipping!)
+  function isInsideLandmarkFootprint(px, pz, project) {
+    const dx = px - project.position[0];
+    const dz = pz - project.position[2];
+    if (project.landmark === 'capitol') {
+      return Math.abs(dx) < 8.6 && dz > -5.5 && dz < 7.2;
+    }
+    if (project.landmark === 'dukesArchive') {
+      // Invert citadel's -0.24 rad Y-rotation into local axes (0.76x scaled plinth + stairs + sway margin)
+      const cosA = Math.cos(0.24);
+      const sinA = Math.sin(0.24);
+      const lx = dx * cosA + dz * sinA;
+      const lz = -dx * sinA + dz * cosA;
+      return lx > -5.2 && lx < 5.6 && lz > -4.4 && lz < 5.2;
+    }
+    if (project.landmark === 'cudaMonolith') {
+      return Math.abs(dx) < 6.5 && Math.abs(dz) < 4.6;
+    }
+    if (project.landmark === 'iterator') {
+      return Math.abs(dx) < 5.9 && Math.abs(dz) < 4.6;
+    }
+    // manifoldShrine octagonal pedestal + 4 cardinal stairs
+    return Math.hypot(dx, dz) < 7.6;
+  }
+
   let placed = 0;
   let attempts = 0;
-  while (placed < MAX_GRASS && attempts < MAX_GRASS * 3.2) {
+  while (placed < MAX_GRASS && attempts < MAX_GRASS * 2.4) {
     attempts++;
     const r1 = hash2(attempts, 1.17);
     const r2 = hash2(attempts, 5.43);
     const angle = r1 * Math.PI * 2;
-    const radius = 2.6 + Math.pow(r2, 0.68) * 64.0;
+    // Uniform-area disk sampling (sqrt(r2)) eliminates sparse foreground/edge zones!
+    const radius = 1.6 + Math.sqrt(r2) * 66.0;
     const x = Math.cos(angle) * radius;
-    const z = Math.sin(angle) * radius - 5.0;
+    const z = Math.sin(angle) * radius - 3.5;
 
-    // Organic meadow clumping via FBM density mask (leaves rocky clearings & conduit trenches visible!)
-    const clump = valueNoise(x * 0.14 + 3.1, z * 0.14 - 7.4);
-    if (clump < 0.27 && hash2(attempts, 14.9) > 0.18) continue;
+    // Gentle rolling meadow wave height modulation (no bald-spot rejection cutouts!)
+    const clump = valueNoise(x * 0.12 + 3.1, z * 0.12 - 7.4);
 
-    // Keep conduit trenches partially clear
+    // Keep narrow conduit paths crisp
     let inTrench = false;
     for (const p of PROJECTS) {
-      if (distToSegment(x, z, HUB_POS[0], HUB_POS[1], p.position[0], p.position[2]) < 0.85) {
+      if (distToSegment(x, z, HUB_POS[0], HUB_POS[1], p.position[0], p.position[2]) < 0.72) {
         inTrench = true;
         break;
       }
     }
     if (inTrench) continue;
 
-    // Keep immediate landmark foundations clear
+    // Keep entire landmark foundations & stone staircases 100% clear of overlapping grass
     let onPad = false;
     for (const p of PROJECTS) {
-      const clearR =
-        p.landmark === 'capitol'
-          ? 8.0
-          : p.landmark === 'cudaMonolith'
-            ? 6.4
-            : p.landmark === 'iterator'
-              ? 5.8
-              : 4.6;
-      if (Math.hypot(x - p.position[0], z - p.position[2]) < clearR) {
+      if (isInsideLandmarkFootprint(x, z, p)) {
         onPad = true;
         break;
       }
@@ -448,10 +460,6 @@ export function createTerrain(concreteMaps, metalTexture, fogColor = new THREE.C
     if (onPad) continue;
 
     const y = getTerrainHeight(x, z);
-    // Keep water interior & outer stone curb completely clear of grass; ring outer bank with tall marsh reeds
-    const dWater = Math.hypot(x - 18.0, z - 11.5);
-    if (dWater < 7.35) continue;
-    const isShoreReed = dWater >= 7.35 && dWater <= 9.4;
 
     dummy.position.set(x, y - 0.05, z);
     dummy.rotation.set(
@@ -460,10 +468,8 @@ export function createTerrain(concreteMaps, metalTexture, fogColor = new THREE.C
       (hash2(attempts, 17.3) - 0.5) * 0.18
     );
 
-    const wScale = 0.72 + hash2(attempts, 21.9) * 0.75;
-    const hScale = isShoreReed
-      ? 1.35 + hash2(attempts, 27.4) * 0.85
-      : (0.55 + clump * 0.75) * (0.75 + hash2(attempts, 27.4) * 0.6);
+    const wScale = 0.78 + hash2(attempts, 21.9) * 0.68;
+    const hScale = (0.76 + clump * 0.46) * (0.82 + hash2(attempts, 27.4) * 0.46);
     dummy.scale.set(wScale, hScale, wScale);
     dummy.updateMatrix();
     grassMesh.setMatrixAt(placed, dummy.matrix);

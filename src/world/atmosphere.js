@@ -1,11 +1,10 @@
 import * as THREE from 'three';
 
 /**
- * Rain World multi-layer atmosphere:
+ * Rain World multi-layer dry storm-break atmosphere:
  * 1. Slanted volumetric sunbeam / god-ray shafts breaking through the clouds onto the plain
  * 2. Low-lying drifting valley mist ribbons rolling across the grass
- * 3. Luminous drifting spores / ash motes
- * 4. Fine slanted drizzle streaks
+ * 3. Luminous drifting spores / steppe motes
  */
 export function createAtmosphere(glowTexture) {
   const group = new THREE.Group();
@@ -39,9 +38,7 @@ export function createAtmosphere(glowTexture) {
       varying vec3 vNormalW;
       varying vec3 vViewDir;
       void main() {
-        // Soft edge falloff so cylinders never show hard silhouette seams
         float edge = pow(max(abs(dot(normalize(vNormalW), normalize(vViewDir))), 0.0001), 2.6);
-        // Fade cleanly at cloud top and ground bottom
         float vFade = smoothstep(0.05, 0.42, vUv.y) * smoothstep(0.98, 0.28, vUv.y);
         float shimmer = 0.75 + 0.25 * sin(uTime * 0.45 + vUv.x * 6.2831);
         float alpha = edge * vFade * shimmer * 0.042;
@@ -51,9 +48,9 @@ export function createAtmosphere(glowTexture) {
   });
 
   const beamConfigs = [
-    { pos: [-16, 26, 2], scale: [7.5, 58, 7.5], shimmerOffset: 0 },
-    { pos: [12, 28, -6], scale: [8.5, 62, 8.5], shimmerOffset: 2.1 },
-    { pos: [-2, 30, -28], scale: [11.0, 66, 11.0], shimmerOffset: 4.2 },
+    { pos: [-16, 26, 2], scale: [7.5, 58, 7.5] },
+    { pos: [12, 28, -6], scale: [8.5, 62, 8.5] },
+    { pos: [-2, 30, -28], scale: [11.0, 66, 11.0] },
   ];
 
   const beamGeo = new THREE.CylinderGeometry(0.45, 1.35, 1, 16, 1, true);
@@ -61,14 +58,13 @@ export function createAtmosphere(glowTexture) {
     const beam = new THREE.Mesh(beamGeo, beamMat);
     beam.position.set(...pos);
     beam.scale.set(...scale);
-    // Angle rays down from the north-western storm break
     beam.rotation.z = -0.32;
     beam.rotation.x = 0.22;
     beam.frustumCulled = false;
     group.add(beam);
   });
 
-  // --- 2. Drifting Horizontal Ground & Mid-Altitude Cloud Mist Patches (no hard terrain cut lines!) ---
+  // --- 2. Drifting Horizontal Ground & Mid-Altitude Cloud Mist Patches ---
   const mistUniforms = {
     uTime: { value: 0 },
   };
@@ -129,6 +125,7 @@ export function createAtmosphere(glowTexture) {
 
   // --- 3. Floating Luminous Spores / Steppe Motes ---
   const sporeCount = 420;
+  const ecoSporeCount = 160;
   const sporePos = new Float32Array(sporeCount * 3);
   const sporePhase = new Float32Array(sporeCount);
 
@@ -184,62 +181,15 @@ export function createAtmosphere(glowTexture) {
   spores.frustumCulled = false;
   group.add(spores);
 
-  // --- 4. Delicate Slanted Rain Drizzle ---
-  const rainCount = 300;
-  const rainPositions = new Float32Array(rainCount * 2 * 3);
-  const rainSeeds = [];
-  for (let i = 0; i < rainCount; i++) {
-    rainSeeds.push({
-      x: (Math.random() - 0.5) * 90,
-      y: Math.random() * 30,
-      z: (Math.random() - 0.5) * 86,
-      speed: 15 + Math.random() * 9,
-      len: 0.8 + Math.random() * 0.7,
-    });
-  }
-
-  const rainGeo = new THREE.BufferGeometry();
-  rainGeo.setAttribute('position', new THREE.BufferAttribute(rainPositions, 3));
-  const rainMat = new THREE.LineBasicMaterial({
-    color: '#c4d4d4',
-    transparent: true,
-    opacity: 0.15,
-    depthWrite: false,
-  });
-  const rainLines = new THREE.LineSegments(rainGeo, rainMat);
-  rainLines.frustumCulled = false;
-  group.add(rainLines);
-
   return {
     group,
     setQuality(mode) {
-      rainLines.visible = mode !== 'eco';
+      sporeGeo.setDrawRange(0, mode === 'eco' ? ecoSporeCount : sporeCount);
     },
-    update(time, dt) {
+    update(time) {
       beamMat.uniforms.uTime.value = time;
       mistUniforms.uTime.value = time;
       sporeUniforms.uTime.value = time;
-
-      if (!rainLines.visible) return;
-      const step = Math.min(dt, 0.05);
-      const posAttr = rainGeo.attributes.position;
-      for (let i = 0; i < rainCount; i++) {
-        const s = rainSeeds[i];
-        s.y -= s.speed * step;
-        s.x += 2.6 * step;
-        if (s.y < -1) {
-          s.y = 28 + Math.random() * 4;
-          s.x = (Math.random() - 0.5) * 90;
-        }
-        const idx = i * 6;
-        rainPositions[idx] = s.x;
-        rainPositions[idx + 1] = s.y;
-        rainPositions[idx + 2] = s.z;
-        rainPositions[idx + 3] = s.x - 0.16 * s.len;
-        rainPositions[idx + 4] = s.y + s.len;
-        rainPositions[idx + 5] = s.z;
-      }
-      posAttr.needsUpdate = true;
     },
   };
 }

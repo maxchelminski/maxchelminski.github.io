@@ -1,7 +1,6 @@
 import './style.css';
 import * as THREE from 'three';
 
-import { createAmbientAudio } from './core/audio.ts';
 import { createCameraRig } from './core/cameraRig.ts';
 import { createPostPipeline } from './core/postprocessing.ts';
 import {
@@ -192,9 +191,8 @@ for (const project of PROJECTS) {
   entryByHitMesh.set(instance.hitMesh, entry);
 }
 
-// --- 3. Quality, Interaction, Audio & HUD ---
+// --- 3. Quality, Interaction & HUD ---
 const postPipeline = createPostPipeline(renderer, scene, camera);
-const audio = createAmbientAudio();
 const raycaster = new THREE.Raycaster();
 const pointerNDC = new THREE.Vector2(-99, -99);
 
@@ -207,7 +205,6 @@ function selectEntry(entry: LandmarkEntry): void {
   focusedEntry = entry;
   cameraRig.focusOn(entry);
   hud.setFocused(entry);
-  audio.playTone(entry.project.landmark === 'iterator' ? 528 : 396, 0.42, 0.055);
 }
 
 function returnToOverview(): void {
@@ -215,7 +212,6 @@ function returnToOverview(): void {
   focusedEntry = null;
   cameraRig.returnToOverview();
   hud.setFocused(null);
-  audio.playTone(264, 0.34, 0.04);
 }
 
 function cycleLandmark(delta: number): void {
@@ -245,7 +241,6 @@ const hud = createHud({
   onSelect: selectEntry,
   onReturnOverview: returnToOverview,
   onCycle: cycleLandmark,
-  onToggleSound: () => audio.toggle(),
   onToggleQuality: () => {
     userOverrodeQuality = true;
     return applyQualityPreset(qualityMode === 'high' ? 'eco' : 'high');
@@ -307,7 +302,6 @@ document.addEventListener('visibilitychange', () => {
 
 // --- 4. Render Loop ---
 let elapsed = 0;
-let lastHoverId: string | null = null;
 let perfFrames = 0;
 let perfTime = 0;
 let perfChecked = false;
@@ -334,18 +328,11 @@ function animate(): void {
   hoveredEntry = raycastLandmark();
   canvas.classList.toggle('is-hovering', hoveredEntry !== null);
 
-  const hoverId = hoveredEntry?.project.id ?? null;
-  if (hoverId && hoverId !== lastHoverId) {
-    audio.playTone(660, 0.16, 0.025);
-  }
-  lastHoverId = hoverId;
-
   cameraRig.update(dt, elapsed);
   sky.update(elapsed);
   terrain.update(elapsed);
   megastructures.update(elapsed);
-  atmosphere.update(elapsed, dt);
-  audio.update(elapsed);
+  atmosphere.update(elapsed);
 
   for (const entry of entries) {
     updateEntryFade(entry, dt, elapsed, hoveredEntry, focusedEntry);

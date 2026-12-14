@@ -113,14 +113,15 @@ function computeFocusTargets(
 
   state.desiredTarget.copy(focus.baseTarget);
   if (width > 900) {
-    const rightShift = 3.2;
+    // Pure lateral camera truck right so the landmark centers in the open left viewport without skewing view angle
+    const rightShift = 2.95;
     state.tmpForward.copy(state.tmpOffset).negate().normalize();
     state.tmpRight.crossVectors(state.tmpForward, UP).normalize();
     state.desiredTarget.addScaledVector(state.tmpRight, rightShift);
     state.desiredPos
       .copy(focus.baseTarget)
       .add(state.tmpOffset)
-      .addScaledVector(state.tmpRight, rightShift * 0.45);
+      .addScaledVector(state.tmpRight, rightShift);
     return;
   }
 

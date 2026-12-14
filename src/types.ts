@@ -6,8 +6,8 @@ export type LandmarkKey =
   | 'capitol'
   | 'iterator'
   | 'cudaMonolith'
-  | 'relaySpire'
-  | 'sunkenConduit';
+  | 'manifoldShrine'
+  | 'dukesArchive';
 
 export interface SimMode {
   readonly id: string;

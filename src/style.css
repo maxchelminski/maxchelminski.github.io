@@ -400,19 +400,6 @@ body {
   border-color: rgba(245, 184, 100, 0.55);
 }
 
-.hud-pill .dot {
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: var(--text-muted);
-  transition: background 0.2s, box-shadow 0.2s;
-}
-
-.hud-pill[aria-pressed='true'] .dot {
-  background: var(--accent-cyan);
-  box-shadow: 0 0 8px var(--accent-cyan);
-}
-
 .hud-pill-accent {
   border-color: rgba(245, 184, 100, 0.36);
   color: #f6d5a3;
@@ -1087,9 +1074,6 @@ body {
     padding: 12px 14px;
   }
   .brand-subtitle {
-    display: none;
-  }
-  #btn-sound {
     display: none;
   }
   .hud-bottom {

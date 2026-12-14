@@ -66,7 +66,7 @@ declare module '*/world/atmosphere.js' {
   export function createAtmosphere(glowTexture: THREE.CanvasTexture): {
     readonly group: THREE.Group;
     readonly setQuality: (mode: 'high' | 'eco') => void;
-    readonly update: (time: number, dt: number) => void;
+    readonly update: (time: number) => void;
   };
 }
 
@@ -130,11 +130,13 @@ declare module '*/cudaMonolith.js' {
   };
 }
 
-declare module '*/relaySpire.js' {
+declare module '*/manifoldShrine.js' {
   import type * as THREE from 'three';
-  export function createRelaySpireLandmark(assets: {
+  export function createManifoldShrineLandmark(assets: {
     readonly concreteMaps: { readonly map: THREE.CanvasTexture; readonly bumpMap: THREE.CanvasTexture };
+    readonly limestoneTexture: THREE.CanvasTexture;
     readonly metalTexture: THREE.CanvasTexture;
+    readonly glowTexture: THREE.CanvasTexture;
   }): {
     readonly root: THREE.Group;
     readonly hitMesh: THREE.Mesh;
@@ -147,11 +149,13 @@ declare module '*/relaySpire.js' {
   };
 }
 
-declare module '*/sunkenConduit.js' {
+declare module '*/dukesArchive.js' {
   import type * as THREE from 'three';
-  export function createSunkenConduitLandmark(assets: {
+  export function createDukesArchiveLandmark(assets: {
     readonly concreteMaps: { readonly map: THREE.CanvasTexture; readonly bumpMap: THREE.CanvasTexture };
+    readonly limestoneTexture: THREE.CanvasTexture;
     readonly metalTexture: THREE.CanvasTexture;
+    readonly glowTexture: THREE.CanvasTexture;
   }): {
     readonly root: THREE.Group;
     readonly hitMesh: THREE.Mesh;

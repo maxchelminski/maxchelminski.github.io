@@ -1,10 +1,17 @@
 import * as THREE from 'three';
 
 /**
- * Landmark 05: CUDA Studio — The Parallel Tensor Monolith
- * A Rain World brutalist GPU compute shrine: twin stepped fin-stack cooling towers
- * linked by heavy copper heat-pipes and an overhead SM controller bridge, framing
- * a living 8×8×4 (256-core) parallel thread-block / matrix-multiply array.
+ * Landmark 03: CUDA Studio — The Parallel Tensor Monolith
+ * Restores the sleek original Rain World brutalist GPU compute shrine (twin 14-row fin-stack
+ * cooling towers, curved copper heat-pipes, overhead SM controller bridge, and volumetric
+ * 8×8×4 = 256-core 3D tensor lattice) with hardware-accurate animations on the 3D array:
+ * - `tiled-gemm`: True 4×4 Shared-Memory Tiled Matrix GEMM across the 4 depth planes:
+ *     iz=0: Matrix A (8×8) loading active 4×4 tile A[ty, k] (cyan, active col k*4+p highlighted)
+ *     iz=1: Matrix B (8×8) loading active 4×4 tile B[k, tx] (amber, active row k*4+p highlighted)
+ *     iz=2: Shared-memory 4×4 outer-product broadcast wave (col p ⊗ row p across all 16 threads)
+ *     iz=3: Output Matrix C (8×8) accumulating active 4×4 tile C[ty, tx] in parallel (emerald)
+ * - `warp-wave`: Lockstep 32-thread SIMD warps (each horizontal 8×4 slab = 32 lanes)
+ * - `coalesced`: Aligned 32-lane coalesced HBM cache-line bursts rising through the 8×4 warp slabs
  */
 export function createCudaMonolithLandmark({ concreteMaps, metalTexture }) {
   const root = new THREE.Group();
@@ -40,7 +47,7 @@ export function createCudaMonolithLandmark({ concreteMaps, metalTexture }) {
 
   const dummy = new THREE.Object3D();
 
-  // --- 1. Deep-Rooted Cooling Plinth & HBM Bus-Bar Channels ---
+  // --- 1. Original Deep-Rooted Cooling Plinth & HBM Bus-Bar Channels ---
   const plinth = new THREE.Mesh(new THREE.BoxGeometry(11.4, 2.8, 7.6), concreteMat);
   plinth.position.set(0, -0.55, 0);
   plinth.castShadow = true;
@@ -53,14 +60,13 @@ export function createCudaMonolithLandmark({ concreteMaps, metalTexture }) {
   upperDeck.receiveShadow = true;
   root.add(upperDeck);
 
-  // Glowing emerald HBM memory bus traces along front & rear deck ledges
   [-2.85, 2.85].forEach((bz) => {
     const strip = new THREE.Mesh(new THREE.BoxGeometry(8.8, 0.08, 0.12), phosphorStripMat);
     strip.position.set(0, 1.26, bz);
     root.add(strip);
   });
 
-  // --- 2. Twin Flanking Heat-Sink Fin Towers & Overhead SM Bridge ---
+  // --- 2. Original Twin Flanking Heat-Sink Fin Towers & Overhead SM Bridge ---
   [-3.85, 3.85].forEach((tx) => {
     const towerCore = new THREE.Mesh(new THREE.BoxGeometry(1.85, 7.6, 4.4), concreteMat);
     towerCore.position.set(tx, 5.0, 0);
@@ -73,12 +79,11 @@ export function createCudaMonolithLandmark({ concreteMaps, metalTexture }) {
     root.add(innerPlate);
   });
 
-  // 28 Instanced horizontal cooling fins stacked up both heat-sink towers
   const FIN_ROWS = 14;
   const finGeo = new THREE.BoxGeometry(2.28, 0.09, 4.75);
   const finsMesh = new THREE.InstancedMesh(finGeo, darkArmorMat, FIN_ROWS * 2);
   let fIdx = 0;
-  for (let side of [-1, 1]) {
+  for (const side of [-1, 1]) {
     for (let r = 0; r < FIN_ROWS; r++) {
       dummy.position.set(side * 3.92, 1.85 + r * 0.48, 0);
       dummy.rotation.set(0, 0, 0);
@@ -90,7 +95,6 @@ export function createCudaMonolithLandmark({ concreteMaps, metalTexture }) {
   finsMesh.castShadow = true;
   root.add(finsMesh);
 
-  // Curved heavy copper heat-pipes arching from base plinth into the upper SM bridge
   [-1, 1].forEach((side) => {
     [-1.1, 1.1].forEach((pz) => {
       const pipeCurve = new THREE.CatmullRomCurve3([
@@ -99,16 +103,12 @@ export function createCudaMonolithLandmark({ concreteMaps, metalTexture }) {
         new THREE.Vector3(side * 4.95, 7.4, pz),
         new THREE.Vector3(side * 2.8, 9.0, pz),
       ]);
-      const pipe = new THREE.Mesh(
-        new THREE.TubeGeometry(pipeCurve, 18, 0.11, 8, false),
-        copperMat
-      );
+      const pipe = new THREE.Mesh(new THREE.TubeGeometry(pipeCurve, 18, 0.11, 8, false), copperMat);
       pipe.castShadow = true;
       root.add(pipe);
     });
   });
 
-  // Cantilevered Overhead SM Controller Bridge crowning the compute bay
   const bridge = new THREE.Mesh(new THREE.BoxGeometry(10.4, 1.15, 4.8), darkArmorMat);
   bridge.position.set(0, 9.25, 0);
   bridge.castShadow = true;
@@ -123,7 +123,6 @@ export function createCudaMonolithLandmark({ concreteMaps, metalTexture }) {
   bridgeGlow.position.set(0, 8.72, 2.42);
   root.add(bridgeGlow);
 
-  // Rooftop telemetry antennae
   [-3.8, 3.8].forEach((ax, idx) => {
     const h = idx === 0 ? 2.6 : 1.9;
     const ant = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.09, h, 6), darkArmorMat);
@@ -131,7 +130,7 @@ export function createCudaMonolithLandmark({ concreteMaps, metalTexture }) {
     root.add(ant);
   });
 
-  // --- 3. Living 3D Parallel Thread-Block / Tensor Matrix Array (8 × 8 × 4 = 256 Cores!) ---
+  // --- 3. Volumetric 8 × 8 × 4 (256-Core) Parallel Thread-Block / Tensor Array ---
   const matrixGroup = new THREE.Group();
   matrixGroup.position.set(0, 5.05, 0);
   root.add(matrixGroup);
@@ -139,6 +138,7 @@ export function createCudaMonolithLandmark({ concreteMaps, metalTexture }) {
   const NX = 8;
   const NY = 8;
   const NZ = 4;
+  const TILE = 4;
   const CORE_COUNT = NX * NY * NZ;
 
   const coreGeo = new THREE.BoxGeometry(0.24, 0.24, 0.24);
@@ -158,6 +158,8 @@ export function createCudaMonolithLandmark({ concreteMaps, metalTexture }) {
           ix,
           iy,
           iz,
+          tx: Math.floor(ix / TILE),
+          ty: Math.floor(iy / TILE),
           x: (ix - (NX - 1) * 0.5) * spacingX,
           y: (iy - (NY - 1) * 0.5) * spacingY,
           z: (iz - (NZ - 1) * 0.5) * spacingZ,
@@ -166,16 +168,36 @@ export function createCudaMonolithLandmark({ concreteMaps, metalTexture }) {
     }
   }
 
-  // Subtle wireframe tensor bounding cage around the 8×8×4 compute block
+  // Outer emerald wireframe tensor bounding cage
+  const cageMat = new THREE.LineBasicMaterial({
+    color: '#6be885',
+    transparent: true,
+    opacity: 0.34,
+  });
   const cage = new THREE.LineSegments(
     new THREE.EdgesGeometry(new THREE.BoxGeometry(5.1, 5.1, 2.85)),
-    new THREE.LineBasicMaterial({
-      color: '#6be885',
-      transparent: true,
-      opacity: 0.34,
-    })
+    cageMat
   );
   matrixGroup.add(cage);
+
+  // Subtle 4×4 sub-tile wireframe frames (visible in `tiled-gemm` mode to highlight active A, B, and C tiles!)
+  const subTileSpan = TILE * spacingX - 0.1;
+  function makeTileFrame(colorHex) {
+    return new THREE.LineSegments(
+      new THREE.EdgesGeometry(new THREE.BoxGeometry(subTileSpan, subTileSpan, 0.42)),
+      new THREE.LineBasicMaterial({ color: colorHex, transparent: true, opacity: 0.72 })
+    );
+  }
+  const tileFrameA = makeTileFrame('#5eead4');
+  const tileFrameB = makeTileFrame('#ffbe64');
+  const tileFrameC = makeTileFrame('#6ef78c');
+  matrixGroup.add(tileFrameA, tileFrameB, tileFrameC);
+
+  function tileCenterCoord(tileIdx) {
+    // tileIdx 0 -> indices 0..3 (center 1.5); tileIdx 1 -> indices 4..7 (center 5.5)
+    const centerIdx = tileIdx * TILE + 1.5;
+    return (centerIdx - (NX - 1) * 0.5) * spacingX;
+  }
 
   const bayLight = new THREE.PointLight('#6be885', 1.8, 16, 1.4);
   bayLight.position.set(0, 5.1, 2.8);
@@ -193,6 +215,7 @@ export function createCudaMonolithLandmark({ concreteMaps, metalTexture }) {
   const cEmerald = new THREE.Color('#6ef78c');
   const cCyan = new THREE.Color('#5eead4');
   const cAmber = new THREE.Color('#ffbe64');
+  const cHot = new THREE.Color('#ecfff4');
   const tmpColor = new THREE.Color();
 
   return {
@@ -210,11 +233,29 @@ export function createCudaMonolithLandmark({ concreteMaps, metalTexture }) {
         1.1 + emphasis * 2.5,
         clampedDt * 5
       );
-      cage.material.opacity = 0.2 + emphasis * 0.36;
+      cageMat.opacity = 0.2 + emphasis * 0.36;
       matrixGroup.rotation.y = Math.sin(time * 0.28) * 0.14;
 
-      const activeRow = Math.floor((time * 3.2) % NY);
-      const activeCol = Math.floor((time * 2.4) % NX);
+      const showGemmFrames = activeMode === 'tiled-gemm';
+      tileFrameA.visible = showGemmFrames;
+      tileFrameB.visible = showGemmFrames;
+      tileFrameC.visible = showGemmFrames;
+
+      // Precompute 4×4 Tiled GEMM state: 4 output tiles (ty, tx) × 2 shared-memory k-tiles × 4 inner steps p=0..3
+      const gemmStep = Math.floor(time * 3.0) % 32; // 4 C-tiles * (2 k-tiles * 4 p-steps) = 32 steps
+      const cTileLinear = Math.floor(gemmStep / 8); // 0..3
+      const targetTy = Math.floor(cTileLinear / 2); // 0 (bottom 4 rows) or 1 (top 4 rows)
+      const targetTx = cTileLinear % 2; // 0 (left 4 cols) or 1 (right 4 cols)
+      const kTile = Math.floor((gemmStep % 8) / 4); // 0 or 1
+      const pStep = gemmStep % 4; // 0..3 inner outer-product index within the 4×4 tile
+
+      if (showGemmFrames) {
+        const zPlane = (iz) => (iz - (NZ - 1) * 0.5) * spacingZ;
+        tileFrameA.position.set(tileCenterCoord(kTile), tileCenterCoord(targetTy), zPlane(0));
+        tileFrameB.position.set(tileCenterCoord(targetTx), tileCenterCoord(kTile), zPlane(1));
+        tileFrameC.position.set(tileCenterCoord(targetTx), tileCenterCoord(targetTy), zPlane(3));
+      }
+
       const warpPlane = (time * 3.0) % (NY + 2);
 
       for (let i = 0; i < CORE_COUNT; i++) {
@@ -222,34 +263,52 @@ export function createCudaMonolithLandmark({ concreteMaps, metalTexture }) {
         let act = 0;
 
         if (activeMode === 'warp-wave') {
-          // 32-thread SIMD warps sweeping cleanly across rows in lockstep
+          // Each horizontal 8×4 slab (32 cores) is one 32-thread SIMD warp sweeping in lockstep
           const dist = Math.abs(c.iy - (warpPlane - 1));
           act = Math.max(0, 1 - dist * 0.72);
           tmpColor.copy(cIdle).lerp(cEmerald, act);
           if (act > 0.75) tmpColor.lerp(cAmber, (act - 0.75) * 2.2);
         } else if (activeMode === 'tiled-gemm') {
-          // Shared-memory tiled matrix multiply: cyan row A × amber col B -> bright emerald C!
-          const inRow = c.iy === activeRow;
-          const inCol = c.ix === activeCol;
-          if (inRow && inCol) {
-            act = 1.0;
-            tmpColor.set('#ffffff').lerp(cEmerald, 0.35).multiplyScalar(1.5);
-          } else if (inRow) {
-            act = 0.68;
-            tmpColor.copy(cIdle).lerp(cCyan, 0.85);
-          } else if (inCol) {
-            act = 0.68;
-            tmpColor.copy(cIdle).lerp(cAmber, 0.85);
+          // Depth-layered 4×4 Shared-Memory Tiled GEMM on the 8×8×4 lattice:
+          if (c.iz === 0) {
+            // Plane 0 (Matrix A): active 4×4 tile is (ty = targetTy, tx = kTile)
+            const inTileA = c.ty === targetTy && c.tx === kTile;
+            const isColP = inTileA && c.ix % TILE === pStep;
+            act = isColP ? 1.0 : inTileA ? 0.66 : 0.1;
+            tmpColor.copy(cIdle).lerp(isColP ? cHot : cCyan, isColP ? 0.95 : act * 1.15);
+          } else if (c.iz === 1) {
+            // Plane 1 (Matrix B): active 4×4 tile is (ty = kTile, tx = targetTx)
+            const inTileB = c.ty === kTile && c.tx === targetTx;
+            const isRowP = inTileB && c.iy % TILE === pStep;
+            act = isRowP ? 1.0 : inTileB ? 0.66 : 0.1;
+            tmpColor.copy(cIdle).lerp(isRowP ? cHot : cAmber, isRowP ? 0.95 : act * 1.15);
+          } else if (c.iz === 2) {
+            // Plane 2 (Shared-memory FMA stage): 4×4 block (targetTy, targetTx) flashes outer product
+            const inWorkBlock = c.ty === targetTy && c.tx === targetTx;
+            const crossHit = inWorkBlock && (c.ix % TILE === pStep || c.iy % TILE === pStep);
+            act = crossHit ? 0.88 : inWorkBlock ? 0.42 : 0.08;
+            tmpColor.copy(cIdle).lerp(cCyan, act * 0.55).lerp(cAmber, act * 0.45);
           } else {
-            const residual = 0.5 + 0.5 * Math.sin(time * 2.0 + c.ix * 0.7 + c.iy * 0.5);
-            act = residual * 0.22;
-            tmpColor.copy(cIdle).lerp(cEmerald, act);
+            // Plane 3 (Front Output Matrix C): all 16 threads of 4×4 tile (targetTy, targetTx) accumulate together!
+            const tileOrder = c.ty * 2 + c.tx;
+            if (tileOrder < cTileLinear) {
+              act = 0.62;
+              tmpColor.copy(cIdle).lerp(cEmerald, 0.78);
+            } else if (tileOrder === cTileLinear) {
+              const accumProgress = (kTile * 4 + pStep + 1) / 8;
+              act = 0.52 + accumProgress * 0.48;
+              tmpColor.copy(cIdle).lerp(cEmerald, 0.35 + accumProgress * 0.65).lerp(cHot, 0.22);
+            } else {
+              const residual = 0.5 + 0.5 * Math.sin(time * 1.8 + c.ix * 0.6 + c.iy * 0.5);
+              act = residual * 0.14;
+              tmpColor.copy(cIdle).lerp(cEmerald, act);
+            }
           }
         } else {
-          // Coalesced memory bursts rising up columns from HBM bus into aligned warps
-          const burstPhase = (time * 3.6 - c.iy * 0.32 + (c.iz % 2) * 0.5) % 3.2;
-          act = burstPhase >= 0 && burstPhase < 1.0 ? Math.sin(burstPhase * Math.PI) : 0.08;
-          tmpColor.copy(cIdle).lerp(cCyan, act * 0.85).lerp(cEmerald, act * 0.45);
+          // Coalesced 32-thread (8×4) cache-line bursts rising cleanly across aligned warp planes
+          const burstPhase = (time * 3.4 - c.iy * 0.34) % 3.0;
+          act = burstPhase >= 0 && burstPhase < 0.95 ? Math.sin((burstPhase / 0.95) * Math.PI) : 0.08;
+          tmpColor.copy(cIdle).lerp(cCyan, act * 0.82).lerp(cEmerald, act * 0.48);
         }
 
         const scale = 0.66 + act * (0.42 + emphasis * 0.22);

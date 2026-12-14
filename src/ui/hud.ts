@@ -17,7 +17,6 @@ export interface HudOptions {
   readonly onSelect: (entry: LandmarkEntry) => void;
   readonly onReturnOverview: () => void;
   readonly onCycle: (delta: number) => void;
-  readonly onToggleSound: () => boolean;
   readonly onToggleQuality: () => QualityMode;
 }
 
@@ -51,7 +50,6 @@ interface HudDom {
   readonly elArchiveList: HTMLDivElement;
   readonly elLaunch: HTMLAnchorElement;
   readonly elRepo: HTMLAnchorElement;
-  readonly btnSound: HTMLButtonElement;
   readonly btnQuality: HTMLButtonElement;
 }
 
@@ -83,7 +81,6 @@ function queryHudDom(): HudDom {
     elArchiveList: requireEl('drawer-archive-list', HTMLDivElement),
     elLaunch: requireEl('drawer-launch', HTMLAnchorElement),
     elRepo: requireEl('drawer-repo', HTMLAnchorElement),
-    btnSound: requireEl('btn-sound', HTMLButtonElement),
     btnQuality: requireEl('btn-quality', HTMLButtonElement),
   };
 }
@@ -181,23 +178,25 @@ function renderDrawer(dom: HudDom, entry: LandmarkEntry): void {
         dom.elRepo.href = project.repoUrl;
         dom.elRepo.style.display = 'block';
       }
-      dom.elSimBlock.style.display = 'flex';
-      project.simModes.forEach((mode, idx) => {
-        const btn = document.createElement('button');
-        btn.type = 'button';
-        btn.className = idx === 0 ? 'sim-btn is-active' : 'sim-btn';
-        btn.textContent = mode.label;
-        btn.addEventListener('click', () => {
-          dom.elSimControls.querySelectorAll('.sim-btn').forEach((b) => {
-            b.classList.remove('is-active');
+      if (project.simModes.length > 1) {
+        dom.elSimBlock.style.display = 'flex';
+        project.simModes.forEach((mode, idx) => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = idx === 0 ? 'sim-btn is-active' : 'sim-btn';
+          btn.textContent = mode.label;
+          btn.addEventListener('click', () => {
+            dom.elSimControls.querySelectorAll('.sim-btn').forEach((b) => {
+              b.classList.remove('is-active');
+            });
+            btn.classList.add('is-active');
+            instance.setMode(mode.id);
           });
-          btn.classList.add('is-active');
-          instance.setMode(mode.id);
+          dom.elSimControls.appendChild(btn);
         });
-        dom.elSimControls.appendChild(btn);
-      });
-      const firstMode = project.simModes[0];
-      if (firstMode) instance.setMode(firstMode.id);
+        const firstMode = project.simModes[0];
+        if (firstMode) instance.setMode(firstMode.id);
+      }
       break;
     }
     case 'WIP': {
@@ -315,9 +314,6 @@ function bindHudControls(
     if (e.target === dom.indexModal) setOverlay({ kind: 'none' });
   });
 
-  dom.btnSound.addEventListener('click', () => {
-    dom.btnSound.setAttribute('aria-pressed', String(options.onToggleSound()));
-  });
   dom.btnQuality.addEventListener('click', () => {
     setQualityLabel(options.onToggleQuality());
   });
