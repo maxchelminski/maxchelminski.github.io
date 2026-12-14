@@ -397,6 +397,10 @@ function updateMarkerElement(
 
 export function createHud(options: HudOptions): Hud {
   const dom = queryHudDom();
+  requireEl('mobile-bio-content', HTMLDivElement).innerHTML = requireEl(
+    'profile-bio-content',
+    HTMLDivElement
+  ).innerHTML;
   const { markerMap, axisTags } = mountMarkers(dom, options.entries, options.onSelect);
   const tmpProj = new THREE.Vector3();
   let overlay: OverlayState = { kind: 'none' };
